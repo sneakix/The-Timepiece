@@ -40,7 +40,7 @@
   // paint - otherwise the browser briefly shows the full homepage (hero
   // cards, category chips, grid) before the data finishes loading and the
   // product overlay opens on top of it, which reads as a laggy flash.
-  if(/^#(watch|accessory)-\d+$/.test(location.hash) || /^#(mens|womens|couple|premium|offers|offers-500|offers-1000|offers-1500|offers-2000|seasonal-offers|spec-offer|all-products)$/.test(location.hash)){
+  if(/^#(watch|accessory)-\d+$/.test(location.hash) || /^#(mens|womens|couple|premium|offers|offers-500|offers-1000|offers-1500|offers-2000|seasonal-offers|spec-offer|buy-1-get-1|combo-offers|all-products)$/.test(location.hash)){
     document.documentElement.classList.add("deep-link-pending");
   }
 </script>
@@ -1969,6 +1969,27 @@
     transition:background var(--dur-fast) var(--ease);
   }
   .filter-apply-btn:hover{ background:var(--ink-soft); }
+
+  /* ---------- Watches page: Couple tile keeps its top watch in frame (wide tiles, 640px+) ---------- */
+  @media(min-width:640px){ .ap-gender-tile--couple img{ object-position:50% 25%; } }
+
+  /* ---------- HOME PAGE ONLY, phones (under 640px): cards as tiles, two per row, nothing to swipe ----------
+     Scoped to the Welcome page sections. Every other page keeps its original layout. */
+  @media(max-width:639px){
+    /* Home > Products */
+    #homeCategories .home-cat-strip{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; overflow:visible; padding-bottom:0; }
+    #homeCategories .home-cat-strip .offer-card{ width:100%; max-width:none; aspect-ratio:4/5; padding:12px; }
+    #homeCategories .home-cat-strip .offer-card-label{ font-size:22px; }
+    /* Home > Shop Watches (Men's / Women's / Couple / Unisex) */
+    .welcome-gender-stack{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; overflow:visible; }
+    .welcome-gender-stack .gender-card-wide{ width:100%; max-width:none; }
+    .welcome-gender-stack .gender-card-label{ line-height:1.1; }
+  }
+
+  /* Offer banner on the Sunglasses page is a link to the offers */
+  .spec-offer-banner{ cursor:pointer; }
+  .spec-offer-banner:hover{ transform:translateY(-3px); box-shadow:var(--shadow-3); }
+  .offer-card.offer-combo{ background:linear-gradient(135deg, #161616 0%, #6b4a1c 100%); } /* only visible if the combo image fails to load */
 </style>
 
 <!-- ===== Google Analytics 4 ===== -->
@@ -2036,7 +2057,7 @@
        updateAccessoryCategoryNav() whenever that sheet loads/changes.
        Empty and takes up no space until then. -->
   <span id="navAccessoryCatBtns" style="display:contents"></span>
-  <button class="secondary-nav-btn" id="navOffersBtn" onclick="goToOffers()">Offers</button>
+  <button class="secondary-nav-btn" id="navOffersBtn" onclick="goToOffers()">Combo &amp; Offers</button>
 </nav>
 
 <nav class="breadcrumb" id="breadcrumbNav" aria-label="Breadcrumb" style="display:none"></nav>
@@ -2117,7 +2138,7 @@
        images/christmas-landscape.jpg (landscape, 21:9), images/offer-500.jpg,
        offer-1000.jpg, offer-1500.jpg (portrait). -->
   <section class="home-cat-section" id="homeBudgetSection" style="display:none">
-    <h2 class="home-cat-heading">Offers</h2>
+    <h2 class="home-cat-heading">Combo &amp; Offers</h2>
     <button class="offer-seasonal-banner" id="seasonalOfferCard" style="display:none" onclick="selectPriceTierHero('seasonal')">
       <img class="offer-seasonal-banner-img" src="images/christmas-landscape.jpg" alt="" onerror="this.remove()">
       <span class="offer-seasonal-banner-label" id="seasonalBannerLabel"></span>
@@ -2156,7 +2177,7 @@
 <!-- Spectacles offer banner: only on the Spectacles page while some spectacles
      have Spec Offer = TRUE. Image: images/offer-spectacles-banner.jpg (21:9);
      the text is set by specOfferBannerHtml(). -->
-<section class="offer-seasonal-banner spec-offer-banner" id="specOfferBanner" style="display:none" aria-label="Buy 1 Get 1 Free">
+<section class="offer-seasonal-banner spec-offer-banner" id="specOfferBanner" style="display:none" aria-label="Sunglasses offer - tap to see the offers" role="button" tabindex="0" onclick="openSpecBanner()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); openSpecBanner();}">
   <img class="offer-seasonal-banner-img" src="images/offer-spectacles-banner.jpg" alt="" onerror="this.remove()">
   <span class="offer-seasonal-banner-label" id="specOfferBannerLabel"></span>
 </section>
@@ -2169,7 +2190,7 @@
     <img src="images/hero-womens.jpg" alt="Woman wearing a slim analog watch with a leather strap" loading="lazy">
     <div class="ap-gender-tile-overlay"><span class="ap-gender-tile-label">Women's</span></div>
   </button>
-  <button class="ap-gender-tile" onclick="selectGenderCategory('couple')" aria-label="Shop Couple Watches">
+  <button class="ap-gender-tile ap-gender-tile--couple" onclick="selectGenderCategory('couple')" aria-label="Shop Couple Watches">
     <img src="images/hero-couple.jpg" alt="Matching his and hers couple watches" loading="lazy">
     <div class="ap-gender-tile-overlay"><span class="ap-gender-tile-label">Couple</span></div>
   </button>
@@ -2212,7 +2233,7 @@
       <button onclick="goHome()">Home</button>
       <button onclick="showAllProducts()">Watches</button>
       <span id="footerAccessoryCatLinks" style="display:contents"></span>
-      <button onclick="goToOffers()">Offers</button>
+      <button onclick="goToOffers()">Combo &amp; Offers</button>
       <button onclick="openPoliciesPage()">Terms &amp; Policy</button>
       <a href="#" id="footerContactUs" target="_blank" rel="noopener">Contact Us</a>
     </div>
@@ -2265,7 +2286,7 @@
          updateAccessoryCategoryNav() whenever that sheet loads/changes.
          Empty and takes up no space until then. -->
     <div id="hamburgerAccessoryCatLinks"></div>
-    <button class="hamburger-link" onclick="closeHamburger(); goToOffers();">Offers</button>
+    <button class="hamburger-link" onclick="closeHamburger(); goToOffers();">Combo &amp; Offers</button>
 
     <a class="hamburger-link wa-link" id="hamburgerWaBtn" href="#" target="_blank" rel="noopener" onclick="closeHamburger()">Contact Us</a>
     <button class="hamburger-link no-border" onclick="closeHamburger(); openPoliciesPage()">Terms & Policy</button>
@@ -2579,12 +2600,24 @@
                         are ignored). The normal Price then shows struck through
                         (or Market Price, if Sale = TRUE and it is higher).
                         Blank/0/invalid/not lower = normal Price, silently.
-   Spec Offer       -> true/false (also Spec_Offer / spec_offer), Spectacles rows
-                        only. TRUE (or any whole number above 0) = Buy 1 Get 1
-                        Free on that item: 2 pieces of the SAME item cost the price
-                        of 1 (4 cost the price of 2 ...). Different items never
-                        pair. FALSE / 0 / blank = no offer. Only offered items
-                        change the cart total; other rows are untouched.
+   Offer Code       -> one code per row, ANY category (older sheets: the column
+                        may still be called "Spec Offer" / Spec_Offer / spec_offer).
+                        B1G1, B2G1, B3G1, B2G2 ... (B<buy>G<get>) = quantity offer:
+                        for every (buy+get) units of the SAME item in the cart,
+                        <get> units are free (B1G1: 2 units = 1 free, 4 = 2 free;
+                        B2G1: 3 units = 1 free). Different items never pair.
+                        COMBO = a bundle sold as ONE product with its own Price
+                        (no cart math). For a bundle that belongs to several
+                        categories put them in Category separated by "/" (e.g.
+                        Wallet/Belt): it then shows under each of those category
+                        pages AND on the Special Combo Offers page.
+                        Any other text (e.g. FESTIVE) is a label only: the product
+                        is listed on Special Combo Offers, no cart math.
+                        B1G1 products get their own "Buy 1 Get 1" card and page;
+                        every other code (COMBO, B2G1 ...) is on "Special Combo Offers".
+                        Older sheets: TRUE / a whole number above 0 on a SUNGLASSES / SPECTACLES
+                        row still means B1G1. FALSE / 0 / blank = no offer. Only
+                        B<buy>G<get> rows change the cart total.
    COD Available    -> true/false, shows "Cash on Delivery Available" on
                         the item page - only selected products support COD
    New Arrival      -> true/false. The NEW tag, the "New Arrivals" filter and the
@@ -2709,17 +2742,20 @@ let hasAccessories = false;
 // (any case) is matched to "Belts" and displayed as "Belts". Any OTHER
 // Category value found in the sheet still gets its own entry, shown
 // exactly as typed, after these. Add a name here to make it permanent.
-const ACCESSORY_DEFAULT_CATEGORIES = ["Spectacles", "Bags", "Belts"];
+const ACCESSORY_DEFAULT_CATEGORIES = ["Sunglasses", "Bags", "Belts"];
 // Known categories that are NOT permanent: they get a nav/menu/homepage/banner
 // entry only while the sheet has at least one row with that Category ("cap",
-// "Caps", "CAP" -> shown as "Caps"; "chain", "Chains" -> shown as "Chains").
-const ACCESSORY_OPTIONAL_CATEGORIES = ["Caps", "Chains"];
+// "Caps", "CAP" -> shown as "Caps"; "chain", "Chains", "Jewellery", "Jewelry" -> shown as "Jewellery").
+const ACCESSORY_OPTIONAL_CATEGORIES = ["Caps", "Jewellery", "Perfumes"];
 function accessoryCatKey(c){
   return String(c || "").toLowerCase().replace(/[^a-z0-9]/g, "").replace(/s$/, "");
 }
+// Sheet spellings that mean a known category without matching its name:
+// Chains used to be their own category, they now live under Jewellery.
+const ACCESSORY_CATEGORY_ALIASES = { spectacle:"Sunglasses", sunglas:"Sunglasses", chain:"Jewellery", jewelry:"Jewellery", jewellerie:"Jewellery", jewelrie:"Jewellery" };
 function canonicalAccessoryCategory(c){
   const k = accessoryCatKey(c);
-  return ACCESSORY_DEFAULT_CATEGORIES.concat(ACCESSORY_OPTIONAL_CATEGORIES).find(d => accessoryCatKey(d) === k) || c;
+  return ACCESSORY_DEFAULT_CATEGORIES.concat(ACCESSORY_OPTIONAL_CATEGORIES).find(d => accessoryCatKey(d) === k) || ACCESSORY_CATEGORY_ALIASES[k] || c;
 }
 
 // Which catalog is currently being browsed - toggled by
@@ -2734,14 +2770,20 @@ let activeSection = "watches"; // "watches" | "accessories"
 // Which non-watch product category the accessories section is showing
 // (Spectacles / Belts / Bags / ...). activeCategory then means the
 // SUB-category inside it, exactly like it means Analog/Digital/... for watches.
-let activeAccessoryCat = "Spectacles";
+let activeAccessoryCat = "Sunglasses";
 // In the accessories section the catalog is ONE product category
 // (Spectacles, Belts, Bags...) - never the combined list - so brands,
 // filters, sub-category chips and the grid can't leak products from a
 // sibling category.
+// A combo listed under several categories (Category "Wallet/Belt") belongs to each of them.
+function inAccessoryCategory(s, cat){
+  return s.productCategory === cat || (s.comboCats || []).some(c => accessoryCatKey(c) === accessoryCatKey(cat));
+}
 function activeCatalog(){
+  // Special Combo Offers page: every offered product, whatever its category.
+  if(offerPageOn()) return allProducts().filter(offerPageMatch);
   if(activeSection === "accessories"){
-    return ACCESSORIES.filter(s => s.productCategory === activeAccessoryCat);
+    return ACCESSORIES.filter(s => inAccessoryCategory(s, activeAccessoryCat));
   }
   return WATCHES;
 }
@@ -2837,6 +2879,16 @@ function rowsToWatches(rows){
   // Old layout (no Sub Category column anywhere): every row is a watch and
   // Category is its type. New layout: Category = product type, Sub Category = its type.
   const hasSubCol = rows.some(r => SUBCAT_KEYS.some(k => r[k] !== undefined));
+  // Category spellings already used by single-category rows, so a combo's "wallet/belt"
+  // lands on the same "Wallet" / "Belts" pages those rows use (any case, singular or plural).
+  const knownCatByKey = {};
+  if(hasSubCol) rows.forEach(r => {
+    const c = String(r["Category"] || "").trim();
+    if(!c || c.includes("/") || /^watch(es)?$/i.test(c)) return;
+    const canon = canonicalAccessoryCategory(c);
+    const k = accessoryCatKey(canon);
+    if(!knownCatByKey[k]) knownCatByKey[k] = canon;
+  });
   return rows.map((r, idx) => {
     const images = [];
     for(let i=1; i<=5; i++){
@@ -2847,8 +2899,22 @@ function rowsToWatches(rows){
     const brand = (r["Brand"] || "").trim();
     const catCell = (r["Category"] || "").trim();
     const subCell = String(getRowValue(r, ...SUBCAT_KEYS) || "").trim();
-    const isWatchRow = !hasSubCol || catCell === "" || /^watch(es)?$/i.test(catCell);
-    const productCategory = isWatchRow ? "Watches" : canonicalAccessoryCategory(catCell);
+    // Category "Wallet/Belt" = ONE product that belongs to several categories (a combo).
+    // "Chain/Jewellery" resolves to one category, so that stays a normal single-category row.
+    const catParts = [];
+    if(hasSubCol && catCell.includes("/")){
+      catCell.split("/").map(x => x.trim()).filter(Boolean).forEach(part => {
+        const c = /^watch(es)?$/i.test(part) ? "Watches"
+          : (knownCatByKey[accessoryCatKey(canonicalAccessoryCategory(part))] || canonicalAccessoryCategory(part).replace(/^./, ch => ch.toUpperCase()));
+        if(!catParts.some(x => accessoryCatKey(x) === accessoryCatKey(c))) catParts.push(c);
+      });
+    }
+    const isMulti = catParts.length > 1;
+    const comboCats = isMulti ? catParts : [];
+    const isWatchRow = !isMulti && (!hasSubCol || catCell === "" || /^watch(es)?$/i.test(catCell) || (catParts.length === 1 && catParts[0] === "Watches"));
+    const productCategory = isWatchRow ? "Watches"
+      : isMulti ? (catParts.find(c => c !== "Watches") || catParts[0])
+      : (catParts.length === 1 ? catParts[0] : canonicalAccessoryCategory(catCell));
     // "category" is the item's TYPE inside its product category (Analog,
     // Aviator, Backpack...) - it's what the sub-category chips, Type filter
     // and segmentMatches() work on, for watches and everything else alike.
@@ -2916,6 +2982,10 @@ function rowsToWatches(rows){
     // (paragraph breaks on blank lines) - no tag parsing, no quality-grade
     // concept. Raw value stored here, escaped at render time.
     const description = (r["Description"] || "").trim();
+    // Offer Code (older sheets: "Spec Offer"): see the column notes at the top of this script.
+    const isSpecRow = [productCategory, ...comboCats].some(c => accessoryCatKey(c) === accessoryCatKey("Sunglasses"));
+    const rawOffer = ["Offer Code", "Offer_Code", "offer_code", "Spec Offer", "Spec_Offer", "spec_offer"].map(k => r[k]).find(v => v !== undefined && String(v).trim() !== "");
+    const offerCode = parseOfferCode(rawOffer, isSpecRow) || (isMulti && rawOffer === undefined ? "COMBO" : "");
     const rawNewDate = ["New Arrival Date", "Date Added", "Updated On"].map(k => String(r[k] ?? "").trim()).find(Boolean) || "";
 
     return {
@@ -2943,10 +3013,10 @@ function rowsToWatches(rows){
       // season "off" is just clearing this column back to FALSE/blank for
       // every row - no code change needed.
       isSeasonal: seasonalFlag,
-      // "Spec Offer" works like true/false on SPECTACLES rows: TRUE (or a whole number
-      // above 0) = Buy 1 Get 1 Free on this item; anything else = no offer. Each item is
-      // its own group (see specOfferDiscount). The price is the normal Price column.
-      specOffer: accessoryCatKey(productCategory) === accessoryCatKey("Spectacles") && specOfferFlag(getRowValue(r, "Spec Offer", "Spec_Offer", "spec_offer")),
+      // Offer Code: B<buy>G<get> quantity offer, COMBO bundle, or a label (see parseOfferCode).
+      comboCats,
+      offerCode,
+      specOffer: !!offerCode,
       // "1" and "2" both list the product; "0", blank, or anything else
       // keeps it out of the catalog entirely. "2" additionally gets sort
       // priority in the default view (see listedPriority + the "latest"
@@ -3022,7 +3092,7 @@ function applyCatalogRows(rawRows, isLiveFetch){
   // the last flagged product gets un-flagged mid-session.
   hasSeasonalOffer = WATCHES.some(s => s.isSeasonal);
   if(activeFilter === "seasonal" && !hasSeasonalOffer) activeFilter = "all";
-  if(activeFilter === "specoffer" && !hasSpecOffer()) activeFilter = "all";
+  if((activeFilter === "specoffer" && !hasComboOffer()) || (activeFilter === "b1g1" && !hasB1G1Offer())) activeFilter = "all";
 
   if(activeCategory !== "All" && !activeCatalog().some(s => segmentMatches(s, activeCategory))) activeCategory = "All";
   if(activeGender && !activeCatalog().some(s => watchMatchesGender(s, activeGender))) activeGender = null;
@@ -3090,9 +3160,9 @@ function reconcileCartWithCatalog(){
     // watch.price = customer price (seasonal when active) and watch.marketPrice =
     // reference price (null unless a real discount), so a cart line reprices
     // by itself - and loses its strikethrough - when the sale ends.
-    if(watch.price !== item.price || watch.marketPrice !== item.marketPrice || specOfferOn(watch) !== specOfferOn(item) || watch.images[0] !== item.image || watch.name !== item.name || watch.brand !== item.brand){
-      if(watch.price !== item.price || specOfferOn(watch) !== specOfferOn(item)) priceChanged = true;
-      item.specOffer = specOfferOn(watch); // offer switched on/off in the sheet -> cart total follows
+    if(watch.price !== item.price || watch.marketPrice !== item.marketPrice || offerCodeOf(watch) !== offerCodeOf(item) || watch.images[0] !== item.image || watch.name !== item.name || watch.brand !== item.brand){
+      if(watch.price !== item.price || offerCodeOf(watch) !== offerCodeOf(item)) priceChanged = true;
+      item.specOffer = specOfferOn(watch); item.offerCode = offerCodeOf(watch); // offer changed in the sheet -> cart total follows
       item.price = watch.price;
       item.marketPrice = watch.marketPrice;
       item.image = watch.images[0];
@@ -3837,7 +3907,7 @@ function renderFilterStrip(){
   // doesn't stay stuck showing zero results for a filter that vanished.
   // (Under ₹2000/Premium/New Arrivals/Sale are exempt - they're only
   // ever set via the hero cards / hamburger menu, not this pill row.)
-  const HERO_ONLY_FILTERS = ["offers", "under500", "under1000", "under1500", "under2000", "premium3000", "seasonal", "specoffer"];
+  const HERO_ONLY_FILTERS = ["offers", "under500", "under1000", "under1500", "under2000", "premium3000", "seasonal", "specoffer", "b1g1"];
   if(activeFilter !== "all" && !HERO_ONLY_FILTERS.includes(activeFilter) && !filters.some(([key]) => key === activeFilter)){
     activeFilter = "all";
     strip.innerHTML = rowHtml();
@@ -3848,7 +3918,7 @@ function renderFilterStrip(){
 // "under2000"/"premium3000", which no longer have a pill of their own here
 // but still need a human-readable label for the removable chip in the
 // selected-filters row (see renderSelectedFilters).
-const QUICK_FILTER_LABELS = { offers:"Offers", under500:"Under ₹500", under1000:"Under ₹1,000", under1500:"Under ₹1,500", under2000:"Under ₹2,000", premium3000:"Premium" };
+const QUICK_FILTER_LABELS = { offers:"Combo & Offers", under500:"Under ₹500", under1000:"Under ₹1,000", under1500:"Under ₹1,500", under2000:"Under ₹2,000", premium3000:"Premium" };
 
 function setFilter(key){
   activeFilter = key;
@@ -3867,9 +3937,8 @@ function setFilter(key){
 function selectPriceTierHero(key){
   closeAllOverlays();
   onWelcomePage = false;
-  // "specoffer" = Offers-section page listing only the offer-eligible spectacles.
-  activeSection = key === "specoffer" ? "accessories" : "watches";
-  if(key === "specoffer") activeAccessoryCat = homeBannerRealCategory({ cat:"Spectacles" }) || "Spectacles";
+  // "b1g1" = Buy 1 Get 1 page, "specoffer" = Special Combo Offers page: both list offered products across all categories.
+  activeSection = (key === "specoffer" || key === "b1g1") ? "accessories" : "watches";
   activeFilter = key;
   activeGender = null; activeCategory = "All";
   activeBrands.clear(); activeAvailFilters.clear(); filterNewOnly = false; filterSaleOnly = false;
@@ -3909,7 +3978,9 @@ function chipImgCandidates(cat, sub){
   const catWords = new Set([catSlug, catSlug.replace(/s$/, ""), catSlug + "s"]);
   const stripped = base.split("-").filter(t => !catWords.has(t)).join("-");
   const forms = [base, stripped].filter(Boolean).flatMap(f => [f, f.replace(/s$/, ""), f + "s"]);
-  return [...new Set(forms)].map(f => `images/seg-${catSlug}-${f}.jpg`);
+  // Jewellery was "Chains" before: keep finding seg-chains-*.jpg photos until they are renamed.
+  const slugs = catSlug === "jewellery" ? [catSlug, "chains"] : (catSlug === "sunglasses" ? [catSlug, "spectacles"] : [catSlug]);
+  return [...new Set(forms)].flatMap(f => slugs.map(sl => `images/seg-${sl}-${f}.jpg`));
 }
 function chipImgNext(img){
   const rest = (img.dataset.alt || "").split("|").filter(Boolean);
@@ -3988,7 +4059,7 @@ function categoryScopeWatches(){
     if(activeFilter === "under2000" && s.price >= 2000) return false;
     if(activeFilter === "premium3000" && s.price < 2750) return false;
     if(activeFilter === "seasonal" && !s.isSeasonal) return false;
-    if(activeFilter === "specoffer" && !specOfferOn(s)) return false;
+    if(offerPageOn() && !offerPageMatch(s)) return false;
     return true;
   });
 }
@@ -4016,7 +4087,17 @@ function sortAccessorySubcats(list){
     .map(x => x.s);
 }
 
+// "Shop by Type" is not shown on these Offers pages - only on the Under-price tiers and normal browsing pages.
+const TYPE_STRIP_HIDDEN_FILTERS = ["offers", "seasonal", "specoffer", "b1g1"];
 function renderCategories(){
+  const strip0 = document.getElementById("catStrip");
+  const heading0 = document.getElementById("catStripHeading");
+  if(TYPE_STRIP_HIDDEN_FILTERS.includes(activeFilter)){
+    if(strip0){ strip0.innerHTML = ""; strip0.style.display = "none"; }
+    if(heading0) heading0.style.display = "none";
+    return;
+  }
+  if(strip0) strip0.style.display = "";
   const isAcc = activeSection === "accessories";
   const scoped = categoryScopeWatches();
   const present = new Set();
@@ -4091,11 +4172,11 @@ function updateSecondaryNavActiveOnly(){
   if(navHome) navHome.classList.toggle("active", onWelcomePage && !suppressActive);
   if(navAll) navAll.classList.toggle("active", !suppressActive && !onWelcomePage && inWatches && activeFilter === "all");
   if(navPremium) navPremium.classList.toggle("active", !suppressActive && !onWelcomePage && inWatches && activeFilter === "premium3000");
-  if(navOffers) navOffers.classList.toggle("active", !suppressActive && !onWelcomePage && ((inWatches && ["offers","under500","under1000","under1500","under2000","seasonal"].includes(activeFilter)) || activeFilter === "specoffer"));
-  if(navAccessories) navAccessories.classList.toggle("active", !suppressActive && !onWelcomePage && activeSection === "accessories" && activeFilter !== "specoffer");
+  if(navOffers) navOffers.classList.toggle("active", !suppressActive && !onWelcomePage && ((inWatches && ["offers","under500","under1000","under1500","under2000","seasonal"].includes(activeFilter)) || offerPageOn()));
+  if(navAccessories) navAccessories.classList.toggle("active", !suppressActive && !onWelcomePage && activeSection === "accessories" && !offerPageOn());
   if(navBack) navBack.classList.toggle("collapsed", onWelcomePage && !suppressActive);
   document.querySelectorAll(".accessory-cat-nav-btn").forEach(btn => {
-    btn.classList.toggle("active", !suppressActive && !onWelcomePage && activeSection === "accessories" && activeFilter !== "specoffer" && accessoryCatKey(btn.dataset.cat) === accessoryCatKey(activeAccessoryCat));
+    btn.classList.toggle("active", !suppressActive && !onWelcomePage && activeSection === "accessories" && !offerPageOn() && accessoryCatKey(btn.dataset.cat) === accessoryCatKey(activeAccessoryCat));
   });
 }
 
@@ -4116,16 +4197,17 @@ function updatePageChrome(){
     return;
   }
   const isPlainAllProducts = activeSection === "watches" && activeGender === null && activeFilter === "all";
-  const isOffersTier = (activeSection === "watches" && ["offers", "under500", "under1000", "under1500", "under2000", "seasonal"].includes(activeFilter)) || activeFilter === "specoffer";
+  const isOffersTier = (activeSection === "watches" && ["offers", "under500", "under1000", "under1500", "under2000", "seasonal"].includes(activeFilter)) || offerPageOn();
   let label = "Watches";
-  if(activeFilter === "specoffer") label = SPEC_OFFER_NAME;
+  if(activeFilter === "b1g1") label = B1G1_OFFER_NAME;
+  else if(activeFilter === "specoffer") label = SPEC_OFFER_NAME;
   else if(activeSection === "accessories") label = activeAccessoryCat;
   else if(activeGender === "M") label = "Men's Watches";
   else if(activeGender === "W") label = "Women's Watches";
   else if(activeGender === "C") label = "Couple Watches";
   else if(activeGender === "MW") label = "Unisex Watches";
   else if(activeFilter === "premium3000") label = "Premium";
-  else if(activeFilter === "offers") label = "Offers";
+  else if(activeFilter === "offers") label = "Combo & Offers";
   else if(activeFilter === "under500") label = "Watches Under ₹500";
   else if(activeFilter === "under1000") label = "Watches Under ₹1,000";
   else if(activeFilter === "under1500") label = "Watches Under ₹1,500";
@@ -4135,7 +4217,7 @@ function updatePageChrome(){
   if(heading){ heading.textContent = label; heading.style.display = ""; }
   if(tiles) tiles.style.display = isPlainAllProducts ? "flex" : "none";
   if(specBanner){
-    const showSpec = activeSection === "accessories" && accessoryCatKey(activeAccessoryCat) === accessoryCatKey("Spectacles") && activeFilter !== "specoffer" && hasSpecOffer();
+    const showSpec = activeSection === "accessories" && accessoryCatKey(activeAccessoryCat) === accessoryCatKey("Sunglasses") && !offerPageOn() && specBannerCodes().length > 0;
     specBanner.style.display = showSpec ? "" : "none";
     if(showSpec) document.getElementById("specOfferBannerLabel").innerHTML = specOfferBannerHtml();
   }
@@ -4150,27 +4232,107 @@ function updatePageChrome(){
 const SEASONAL_SALE_LABEL = "Christmas & New Year Sale";
 const SEASONAL_SALE_LABEL_HTML = "Christmas &amp; New Year<br>Sale";
 
-// Spectacles BUY 1 GET 1 FREE. "Spec Offer" in the sheet works like true/false (TRUE,
-// or a whole number above 0, = on; FALSE / 0 / blank = off) and only counts on
-// Spectacles rows. Every offered item is its own group: in the cart, for every 2
-// units of the SAME item the second one is free (2 units = 1 free, 3 = 1 free,
-// 4 = 2 free). Different items never pair. The price is the normal Price column;
-// every other product is priced exactly as before.
-const SPEC_OFFER_NAME = "Buy 1 Get 1 Free";
+// OFFERS. The sheet's "Offer Code" column (older sheets: "Spec Offer") holds one code per
+// row, on ANY category (full notes: top of this script):
+//   B1G1  = Buy 1 Get 1 Free. Has its own card + page ("Buy 1 Get 1").
+//   COMBO, B2G1, B3G1, B2G2 ... and any other label = the "Special Combo Offers" card + page.
+//   B<buy>G<get> = quantity offer: for every (buy+get) units of the SAME item in the cart,
+//        <get> units are free. Different items never pair.
+//   COMBO = a bundle sold as one product with its own Price - no cart math.
+//   any other text (e.g. FESTIVE) = label only, no cart math.
+// Older sheets: TRUE / a whole number above 0 on a SUNGLASSES (Spectacles) row still means B1G1.
+// Only B<buy>G<get> rows change the cart total; every other product is priced as before.
+const SPEC_OFFER_NAME = "Special Combo Offers";   // combo card + page
+const B1G1_OFFER_NAME = "Buy 1 Get 1 Free";       // B1G1 card + page
 // Whole numbers only: "1" -> 1; "", "0", "TRUE", "1.5", true -> 0.
 function specNum(v){ const t = String(v == null ? "" : v).trim(); return /^\d+$/.test(t) ? parseInt(t, 10) : 0; }
 function specOfferFlag(v){ return toBool(v) || specNum(v) > 0; }
-function specOfferOn(p){ return !!(p && p.specOffer); }
-function hasSpecOffer(){ return ACCESSORIES.some(specOfferOn); }
-function specOfferLabel(p){ return specOfferOn(p) ? "BUY 1 GET 1" : ""; }
-function specOfferTileHtml(){ return `Buy 1<br>Get 1 Free`; }
-function specOfferBannerHtml(){ return SPEC_OFFER_NAME; }
-// Opens the Offers section showing only the offer-eligible spectacles.
+// Sheet cell -> offer code ("" = no offer). Output is letters/digits only, so it is safe to print as HTML.
+// legacyOk: TRUE / a whole number above 0 only counts on Sunglasses rows, exactly as before.
+function parseOfferCode(raw, legacyOk){
+  const t = String(raw == null ? "" : raw).trim();
+  if(!t) return "";
+  if(specOfferFlag(t)) return legacyOk ? "B1G1" : "";
+  const u = t.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if(!u || /^(0+|FALSE|NO|NONE|NA|NIL|OFF)$/.test(u)) return "";
+  const bg = /^B(\d{1,2})G(\d{1,2})$/.exec(u) || /^BUY(\d{1,2})GET(\d{1,2})(FREE)?$/.exec(u);
+  if(bg) return (+bg[1] > 0 && +bg[2] > 0) ? `B${+bg[1]}G${+bg[2]}` : "";
+  if(/^COMBOS?(OFFERS?)?$/.test(u)) return "COMBO";
+  return u.slice(0, 20);
+}
+// Works on catalog products AND cart lines (carts saved earlier only have specOffer:true = B1G1).
+function offerCodeOf(p){
+  if(!p) return "";
+  if(p.offerCode !== undefined) return p.offerCode || "";
+  return p.specOffer ? "B1G1" : "";
+}
+function specOfferOn(p){ return !!offerCodeOf(p); }
+function isB1G1(p){ return offerCodeOf(p) === "B1G1"; }
+function isComboFamily(p){ const c = offerCodeOf(p); return !!c && c !== "B1G1"; }
+function hasB1G1Offer(){ return allProducts().some(isB1G1); }
+function hasComboOffer(){ return allProducts().some(isComboFamily); }
+function hasSpecOffer(){ return hasB1G1Offer() || hasComboOffer(); }
+function offerBG(code){ const m = /^B(\d+)G(\d+)$/.exec(code || ""); return m ? { buy: +m[1], get: +m[2] } : null; }
+// Units of one cart line that are free: every (buy+get) units give <get> free ones.
+function offerFreeUnits(code, qty){
+  const bg = offerBG(code);
+  return bg ? Math.floor((qty || 1) / (bg.buy + bg.get)) * bg.get : 0;
+}
+function offerTagText(code){                      // small tag on cards: "BUY 2 GET 1" / "COMBO" / the label
+  const bg = offerBG(code);
+  return bg ? `BUY ${bg.buy} GET ${bg.get}` : code;
+}
+function offerName(code){                         // readable name: "Buy 2 Get 1 Free" / "Combo" / "Festive"
+  const bg = offerBG(code);
+  if(bg) return `Buy ${bg.buy} Get ${bg.get} Free`;
+  if(code === "COMBO") return "Combo";
+  return code ? code.charAt(0) + code.slice(1).toLowerCase() : "";
+}
+function specOfferLabel(p){ return offerTagText(offerCodeOf(p)); }
+function specOfferTileHtml(){ return `Special<br>Combo Offers`; }
+function b1g1TileHtml(){ return `Buy 1<br>Get 1 Free`; }
+// Combo card image: tries these file names in order (any one of them in /images works).
+const COMBO_IMG_ALTS = ["offer-combo.png", "combo.png", "combo.jpg"];
+// The two offer pages (Buy 1 Get 1 / Special Combo Offers) list products from every category.
+function offerPageOn(){ return activeFilter === "b1g1" || activeFilter === "specoffer"; }
+function offerPageMatch(p){
+  if(activeFilter === "b1g1") return isB1G1(p);
+  if(activeFilter === "specoffer") return isComboFamily(p);
+  return true;
+}
+// Offer codes on Sunglasses products - drives the banner on the Sunglasses page.
+function specBannerCodes(){
+  const codes = [];
+  allProducts().forEach(p => {
+    if(!specOfferOn(p) || !inAccessoryCategory(p, "Sunglasses")) return;
+    const c = offerCodeOf(p);
+    if(!codes.includes(c)) codes.push(c);
+  });
+  return codes;
+}
+function specOfferBannerHtml(){
+  const codes = specBannerCodes();
+  return codes.length === 1 && (offerBG(codes[0]) || codes[0] === "COMBO") ? offerName(codes[0]) : SPEC_OFFER_NAME;
+}
 function openSpecOffer(){ selectPriceTierHero("specoffer"); }
-// How much the offer takes off the cart right now: for every offered item,
-// floor(qty / 2) units are free (the same item only - different items never pair).
+function openB1G1Offer(){ selectPriceTierHero("b1g1"); }
+// Tapping the banner on the Sunglasses page: Buy 1 Get 1 page when every sunglasses offer is B1G1, else the combo page.
+function openSpecBanner(){
+  const codes = specBannerCodes();
+  selectPriceTierHero(codes.length && codes.every(c => c === "B1G1") ? "b1g1" : "specoffer");
+}
+// How much the offers take off the cart right now (B<buy>G<get> lines only).
 function specOfferDiscount(){
-  return cart.reduce((sum, i) => specOfferOn(i) ? sum + Math.floor((i.qty || 1) / 2) * i.price : sum, 0);
+  return cart.reduce((sum, i) => sum + offerFreeUnits(offerCodeOf(i), i.qty || 1) * i.price, 0);
+}
+// Label for the discount line in the cart / WhatsApp order: the offer's name when only one kind applies.
+function offerAppliedLabel(){
+  const codes = [];
+  cart.forEach(i => {
+    const c = offerCodeOf(i);
+    if(offerFreeUnits(c, i.qty || 1) > 0 && !codes.includes(c)) codes.push(c);
+  });
+  return codes.length === 1 ? offerName(codes[0]) : "Combo Offers";
 }
 function cartBase(){ return cart.reduce((sum,i)=>sum+i.price*i.qty, 0) - specOfferDiscount(); }
 
@@ -4181,8 +4343,9 @@ const BUDGET_TIERS = [500, 1000, 1500, 2000];
 function budgetTiersInStock(){
   return BUDGET_TIERS.filter(n => WATCHES.some(w => w.price > 0 && w.price < n));
 }
-function offerImgTag(file){
-  return `<img class="offer-card-img" src="images/${file}" alt="" loading="lazy" onerror="this.remove()">`;
+function offerImgTag(file, alts){
+  const more = (alts || []).map(f => `images/${f}`).join("|");
+  return `<img class="offer-card-img" src="images/${file}" alt="" loading="lazy"${more ? ` data-alt="${more}" onerror="chipImgNext(this)"` : ` onerror="this.remove()"`}>`;
 }
 
 // Tier picker on the Offers pages: image cards - Seasonal Sale first (when
@@ -4196,9 +4359,13 @@ function renderOffersTierStrip(el, isOffersTier){
     return;
   }
   const cards = [];
-  if(hasSpecOffer() || activeFilter === "specoffer"){
+  if(hasB1G1Offer() || activeFilter === "b1g1"){
+    const on = activeFilter === "b1g1";
+    cards.push(`<button class="offer-card offer-card-compact offer-specs ${on?'active':''}" onclick="selectPriceTierHero('b1g1')" aria-pressed="${on}">${offerImgTag("offer-spectacles.jpg")}<span class="offer-card-label">${b1g1TileHtml()}</span></button>`);
+  }
+  if(hasComboOffer() || activeFilter === "specoffer"){
     const on = activeFilter === "specoffer";
-    cards.push(`<button class="offer-card offer-card-compact offer-specs ${on?'active':''}" onclick="selectPriceTierHero('specoffer')" aria-pressed="${on}">${offerImgTag("offer-spectacles.jpg")}<span class="offer-card-label">${specOfferTileHtml()}</span></button>`);
+    cards.push(`<button class="offer-card offer-card-compact offer-combo ${on?'active':''}" onclick="selectPriceTierHero('specoffer')" aria-pressed="${on}">${offerImgTag("offer-combo.jpg", COMBO_IMG_ALTS)}<span class="offer-card-label">${specOfferTileHtml()}</span></button>`);
   }
   if(hasSeasonalOffer || activeFilter === "seasonal"){
     cards.push(`<button class="offer-card offer-card-compact offer-seasonal ${activeFilter==="seasonal"?'active':''}" onclick="selectPriceTierHero('seasonal')" aria-pressed="${activeFilter==="seasonal"}">${offerImgTag("christmas-portrait.jpg")}<span class="offer-card-label">${SEASONAL_SALE_LABEL_HTML}</span></button>`);
@@ -4214,16 +4381,17 @@ function renderOffersTierStrip(el, isOffersTier){
 
 // All-categories banner (Welcome Page, just above "Offer Watches"). One button
 // per MAIN category; each opens that category's page. Jackets, Wallets, Caps
-// and Chains are hidden until the sheet has rows for them (same as the nav);
+// and Jewellery are hidden until the sheet has rows for them (same as the nav);
 // Watches, Spectacles, Bags and Belts are permanent (ACCESSORY_DEFAULT_CATEGORIES).
 const HOME_BANNER_ITEMS = [
   { label:"Watches",    cat:"Watches" },
-  { label:"Spectacles", cat:"Spectacles" },
+  { label:"Sunglasses", cat:"Sunglasses" },
   { label:"Bags",       cat:"Bags" },
   { label:"Belts",      cat:"Belts" },
   { label:"Wallets",    cat:"Wallets" },
   { label:"Jackets",    cat:"Jackets" },
-  { label:"Chains",     cat:"Chains" },
+  { label:"Jewellery",  cat:"Jewellery" },
+  { label:"Perfumes",   cat:"Perfumes" },
   { label:"Caps",       cat:"Caps" }
 ];
 function homeBannerRealCategory(it){
@@ -4257,12 +4425,19 @@ function renderBudgetCards(){
   if(lbl) lbl.innerHTML = SEASONAL_SALE_LABEL_HTML;
   const seasonalCard = document.getElementById("seasonalOfferCard");
   if(seasonalCard) seasonalCard.setAttribute("aria-label", SEASONAL_SALE_LABEL);
-  // First tile: the Spectacles offer (only while some spectacles have Spec Offer = TRUE).
-  const specTile = hasSpecOffer() ? `
-    <button class="offer-card offer-specs" onclick="openSpecOffer()" aria-label="${escapeHtml(SPEC_OFFER_NAME)}">
+  // First tiles: Buy 1 Get 1 (only while some product has code B1G1), then Special Combo Offers
+  // (only while some product has any other code: COMBO, B2G1 ...).
+  const b1g1Tile = hasB1G1Offer() ? `
+    <button class="offer-card offer-specs" onclick="openB1G1Offer()" aria-label="${escapeHtml(B1G1_OFFER_NAME)}">
       ${offerImgTag("offer-spectacles.jpg")}
+      <span class="offer-card-label">${b1g1TileHtml()}</span>
+    </button>` : "";
+  const comboTile = hasComboOffer() ? `
+    <button class="offer-card offer-combo" onclick="openSpecOffer()" aria-label="${escapeHtml(SPEC_OFFER_NAME)}">
+      ${offerImgTag("offer-combo.jpg", COMBO_IMG_ALTS)}
       <span class="offer-card-label">${specOfferTileHtml()}</span>
     </button>` : "";
+  const specTile = b1g1Tile + comboTile;
   sec.style.display = (tiers.length || hasSeasonalOffer || specTile) ? "" : "none";
   row.style.display = (tiers.length || specTile) ? "" : "none";
   row.innerHTML = specTile + tiers.map(n => `
@@ -4290,8 +4465,11 @@ function renderBudgetCards(){
 // Men's > Product Name") instead of collapsing straight to Home.
 function buildSectionBreadcrumbSegs(){
   const segs = [{ label:"Home", onclick:"goHome()" }];
-  if(activeFilter === "specoffer"){
-    segs.push({ label:"Offers", onclick:"goToOffers()" });
+  if(activeFilter === "b1g1"){
+    segs.push({ label:"Combo & Offers", onclick:"goToOffers()" });
+    segs.push({ label: B1G1_OFFER_NAME, onclick:"selectPriceTierHero('b1g1')" });
+  } else if(activeFilter === "specoffer"){
+    segs.push({ label:"Combo & Offers", onclick:"goToOffers()" });
     segs.push({ label: SPEC_OFFER_NAME, onclick:"selectPriceTierHero('specoffer')" });
   } else if(activeSection === "accessories"){
     segs.push({ label: activeAccessoryCat, onclick:`openAccessoryCategory('${escForInlineJs(activeAccessoryCat)}')` });
@@ -4310,12 +4488,12 @@ function buildSectionBreadcrumbSegs(){
   } else if(activeFilter === "premium3000"){
     segs.push({ label:"Premium", onclick:"selectPriceTierHero('premium3000')" });
   } else if(activeFilter === "offers"){
-    segs.push({ label:"Offers", onclick:"goToOffers()" });
+    segs.push({ label:"Combo & Offers", onclick:"goToOffers()" });
   } else if(["under500","under1000","under1500","under2000"].includes(activeFilter)){
-    segs.push({ label:"Offers", onclick:"goToOffers()" });
+    segs.push({ label:"Combo & Offers", onclick:"goToOffers()" });
     segs.push({ label: QUICK_FILTER_LABELS[activeFilter], onclick:`selectPriceTierHero('${activeFilter}')` });
   } else if(activeFilter === "seasonal"){
-    segs.push({ label:"Offers", onclick:"goToOffers()" });
+    segs.push({ label:"Combo & Offers", onclick:"goToOffers()" });
     segs.push({ label: SEASONAL_SALE_LABEL, onclick:"selectPriceTierHero('seasonal')" });
   } else {
     segs.push({ label:"Watches", onclick:"showAllProducts()" });
@@ -4383,7 +4561,8 @@ function goToOffers(){
 // lands on an orphaned intermediate state.
 function viewKeyAndHash(){
   if(onWelcomePage) return { key: null, hash: "" };
-  if(activeFilter === "specoffer") return { key: "specoffer", hash: "#spec-offer" };
+  if(activeFilter === "b1g1") return { key: "b1g1", hash: "#buy-1-get-1" };
+  if(activeFilter === "specoffer") return { key: "specoffer", hash: "#combo-offers" };
   if(activeGender === "M") return { key: "mens", hash: "#mens" };
   if(activeGender === "W") return { key: "womens", hash: "#womens" };
   if(activeGender === "C") return { key: "couple", hash: "#couple" };
@@ -4432,7 +4611,8 @@ function applyViewFromHash(hash){
   else if(hash === "#offers-1500") selectPriceTierHero("under1500");
   else if(hash === "#offers-2000") selectPriceTierHero("under2000");
   else if(hash === "#seasonal-offers") selectPriceTierHero("seasonal");
-  else if(hash === "#spec-offer") selectPriceTierHero("specoffer");
+  else if(hash === "#buy-1-get-1" || hash === "#spec-offer") selectPriceTierHero("b1g1");
+  else if(hash === "#combo-offers") selectPriceTierHero("specoffer");
   else if(hash === "#all-products") showAllProducts();
   else goHome();
   suppressViewHashPush = false;
@@ -4881,11 +5061,13 @@ function openAccessoryCategory(cat){
 // order everywhere at once. Jackets is NOT a permanent category (it only
 // appears once the sheet has Jacket rows) - it just sorts before Belts when
 // present. Categories not listed here go after these, in sheet order.
-const ACCESSORY_CATEGORY_ORDER = ["Spectacles", "Bags", "Jackets", "Chains", "Wallets", "Belts", "Caps" ];
+const ACCESSORY_CATEGORY_ORDER = ["Sunglasses", "Bags", "Jackets", "Jewellery", "Perfumes", "Wallets", "Belts", "Caps" ];
 function accessoryCategoriesPresent(){
   const list = [...ACCESSORY_DEFAULT_CATEGORIES];
   ACCESSORIES.forEach(a => {
-    if(a.productCategory && !list.includes(a.productCategory)) list.push(a.productCategory);
+    [a.productCategory, ...(a.comboCats || [])].forEach(c => {
+      if(c && c !== "Watches" && !list.includes(c)) list.push(c);
+    });
   });
   const rank = c => { const i = ACCESSORY_CATEGORY_ORDER.findIndex(o => accessoryCatKey(o) === accessoryCatKey(c)); return i < 0 ? ACCESSORY_CATEGORY_ORDER.length : i; };
   return list.map((c, i) => ({ c, i })).sort((a, b) => (rank(a.c) - rank(b.c)) || (a.i - b.i)).map(x => x.c);
@@ -4910,9 +5092,12 @@ function updateAccessoryCategoryNav(){
   if(cardEl){
     cardEl.innerHTML = cats.map(c => {
       const slug = String(c).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-      const fb = /spectacle|glass|eyewear/i.test(c) ? ' data-fb="images/hero-accessories.jpg"' : "";
+      // Photo tried in order: cat-<name>.jpg, then the old file names (Sunglasses was Spectacles, Jewellery was Chains).
+      const cands = [`images/cat-${slug}.jpg`];
+      if(/spectacle|glass|eyewear/i.test(c)) cands.push("images/cat-spectacles.jpg", "images/hero-accessories.jpg");
+      else if(/jewel/i.test(c)) cands.push("images/cat-chains.jpg");
       return `<button class="offer-card home-cat-card" onclick="openAccessoryCategory('${escForInlineJs(c)}')" aria-label="Shop ${escapeHtml(c)}">` +
-        `<img class="offer-card-img" src="images/cat-${slug}.jpg"${fb} alt="" loading="lazy" onerror="if(this.dataset.fb&&!this.dataset.t){this.dataset.t=1;this.src=this.dataset.fb}else{this.remove()}">` +
+        `<img class="offer-card-img" src="${cands[0]}" data-alt="${cands.slice(1).join("|")}" alt="" loading="lazy" onerror="chipImgNext(this)">` +
         `<span class="offer-card-label">${escapeHtml(c)}</span></button>`;
     }).join("");
   }
@@ -5010,7 +5195,7 @@ function renderFilterSheet(){
   // follow it (Gender only exists for Watches).
   const catRow = document.getElementById("filterCategoryRow");
   if(catRow){
-    const curCat = activeSection === "accessories" ? activeAccessoryCat : "Watches";
+    const curCat = offerPageOn() ? "" : (activeSection === "accessories" ? activeAccessoryCat : "Watches");
     catRow.innerHTML = ["Watches", ...accessoryCategoriesPresent()].map(c =>
       `<button class="filter-chip ${c === curCat ? 'active' : ''}" onclick="switchProductCategory('${escForInlineJs(c)}')">${escapeHtml(c)}</button>`
     ).join("");
@@ -5089,7 +5274,7 @@ function getFilteredWatches(){
     // inside Men's/Women's/any other filter, search stays scoped to it.
     if(searchTerm){
       const availKeywords = watch.codAvailable ? 'cod cash on delivery cash on delivery available' : '';
-      const haystack = `${watch.name} ${watch.brand} ${watch.productCategory} ${watch.category} ${watch.description} ${availKeywords}`.toLowerCase();
+      const haystack = `${watch.name} ${watch.brand} ${watch.productCategory} ${watch.category} ${watch.description} ${availKeywords} ${watch.productCategory === "Sunglasses" ? "spectacles sunglass eyewear" : ""}`.toLowerCase();
       if(!searchTextMatches(haystack, searchTerm)) return false;
     }
     if(activeGender && !watchMatchesGender(watch, activeGender)) return false;
@@ -5102,7 +5287,7 @@ function getFilteredWatches(){
     if(activeFilter === "under2000" && watch.price >= 2000) return false;
     if(activeFilter === "premium3000" && watch.price < 2750) return false;
     if(activeFilter === "seasonal" && !watch.isSeasonal) return false;
-    if(activeFilter === "specoffer" && !specOfferOn(watch)) return false;
+    if(offerPageOn() && !offerPageMatch(watch)) return false;
     if(priceMin > 0 || priceMax < 10000){
       if(watch.price < priceMin || watch.price > priceMax) return false;
     }
@@ -5229,10 +5414,10 @@ function renderGrid(){
   const fullList = getFilteredWatches();
 
   if(fullList.length === 0){
-    if(activeSection === "accessories" && !searchTerm){
+    if(activeSection === "accessories" && !searchTerm && !offerPageOn()){
       grid.innerHTML = "";
     } else {
-      grid.innerHTML = `<div class="grid-empty"><span class="emoji" aria-hidden="true">🔎</span>No watches match your search.</div>`;
+      grid.innerHTML = `<div class="grid-empty"><span class="emoji" aria-hidden="true">🔎</span>${offerPageOn() ? "No offers match your filters." : "No watches match your search."}</div>`;
     }
     renderPagination(0);
     return;
@@ -5800,7 +5985,7 @@ function renderItemDetail(){
   if(hasDiscount) tags.push(`<span class="tag sale">${discountPct}% OFF</span>`);
   else if(watch.isSale) tags.push('<span class="tag sale">DISCOUNT</span>');
   if(watch.isNew) tags.push('<span class="tag new">NEW</span>');
-  if(specOfferLabel(watch)) tags.push(`<span class="tag sale">Buy 1 Get 1 Free</span>`);
+  if(specOfferLabel(watch)) tags.push(`<span class="tag sale">${offerName(offerCodeOf(watch))}</span>`);
 
   // Full spec list - only rows with an actual value are shown, so a
   // blank Case Size cell just quietly omits that line.
@@ -5921,7 +6106,7 @@ function addToCart(watchId){
   if(existingLine){
     existingLine.qty += qty;
   } else {
-    cart.push({ watchId, name:watch.name, brand:watch.brand, price, marketPrice, image:watch.images[0], link, codAvailable:watch.codAvailable, qty, specOffer:specOfferOn(watch) });
+    cart.push({ watchId, name:watch.name, brand:watch.brand, price, marketPrice, image:watch.images[0], link, codAvailable:watch.codAvailable, qty, specOffer:specOfferOn(watch), offerCode:offerCodeOf(watch) });
   }
   updateCartCount();
   trackEvent('add_to_cart', { item_id: watch.id, item_name: watch.name, item_brand: watch.brand, price, quantity: qty });
@@ -6313,7 +6498,7 @@ function renderTotals(){
   document.getElementById("sumBase").textContent = `₹${base + specDisc}`;
   document.getElementById("sumSpecRow").style.display = specDisc > 0 ? "" : "none";
   document.getElementById("sumSpec").textContent = `-₹${specDisc}`;
-  document.getElementById("sumSpecLabel").textContent = SPEC_OFFER_NAME;
+  document.getElementById("sumSpecLabel").textContent = offerAppliedLabel();
   document.getElementById("sumShip").textContent = shipLabel;
   document.getElementById("sumTotal").textContent = tier.cost === null ? `₹${base} + COD charge` : `₹${base + tier.cost}`;
 }
@@ -6450,14 +6635,14 @@ function submitOrder(e){
     const priceLine = cartDiscountPct !== null
       ? `Price: ₹${item.price}/- each (~₹${item.marketPrice}/-~ ${cartDiscountPct}% OFF)${item.qty>1 ? ` (₹${item.price*item.qty}/- subtotal)` : ''}`
       : `Price: ₹${item.price}/- each${item.qty>1 ? ` (₹${item.price*item.qty}/- subtotal)` : ''}`;
-    msg += `*ITEM ${i+1}*\nProduct: ${item.name}\nQuantity: ${item.qty}\n${priceLine}${specOfferOn(item) ? " [Buy 1 Get 1 Free]" : ""}\nLink: ${item.link}\n\n`;
+    msg += `*ITEM ${i+1}*\nProduct: ${item.name}\nQuantity: ${item.qty}\n${priceLine}${specOfferOn(item) ? ` [${offerName(offerCodeOf(item))}]` : ""}\nLink: ${item.link}\n\n`;
   });
 
   msg += `*CUSTOMER DETAILS*\nName: ${name}\nFull Address: ${address}\nState: ${state}\nDistrict: ${district}\nCity: ${town}\nPincode: ${pin}\nNearest Landmark: ${landmark || "N/A"}\nContact Number 1: ${phone1}\nContact Number 2: ${phone2 || "N/A"}\n`;
   if(insta) msg += `Instagram: ${insta}\n`;
   msg += `\n`;
   if(remarks) msg += `*REMARKS / NOTES*\n${remarks}\n\n`;
-  msg += `*ORDER SUMMARY*\nBase Price: ₹${base + specDisc}/-\n${specDisc > 0 ? `${SPEC_OFFER_NAME}: -₹${specDisc}/-\n` : ""}Shipping: ${shipLabel}\n`;
+  msg += `*ORDER SUMMARY*\nBase Price: ₹${base + specDisc}/-\n${specDisc > 0 ? `${offerAppliedLabel()}: -₹${specDisc}/-\n` : ""}Shipping: ${shipLabel}\n`;
   msg += `*GRAND TOTAL: ${grandTotal}*`;
 
   const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
