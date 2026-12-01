@@ -2613,8 +2613,9 @@
                         pages AND on the Special Combo Offers page.
                         Any other text (e.g. FESTIVE) is a label only: the product
                         is listed on Special Combo Offers, no cart math.
-                        B1G1 products get their own "Buy 1 Get 1" card and page;
-                        every other code (COMBO, B2G1 ...) is on "Special Combo Offers".
+                        B1G1 products show on the "Buy 1 Get 1" card/page AND on
+                        "Special Combo Offers"; every other code (COMBO, B2G1 ...)
+                        shows on "Special Combo Offers".
                         Older sheets: TRUE / a whole number above 0 on a SUNGLASSES / SPECTACLES
                         row still means B1G1. FALSE / 0 / blank = no offer. Only
                         B<buy>G<get> rows change the cart total.
@@ -4234,7 +4235,7 @@ const SEASONAL_SALE_LABEL_HTML = "Christmas &amp; New Year<br>Sale";
 
 // OFFERS. The sheet's "Offer Code" column (older sheets: "Spec Offer") holds one code per
 // row, on ANY category (full notes: top of this script):
-//   B1G1  = Buy 1 Get 1 Free. Has its own card + page ("Buy 1 Get 1").
+//   B1G1  = Buy 1 Get 1 Free. Shown on its own "Buy 1 Get 1" card + page AND on Special Combo Offers.
 //   COMBO, B2G1, B3G1, B2G2 ... and any other label = the "Special Combo Offers" card + page.
 //   B<buy>G<get> = quantity offer: for every (buy+get) units of the SAME item in the cart,
 //        <get> units are free. Different items never pair.
@@ -4268,7 +4269,8 @@ function offerCodeOf(p){
 }
 function specOfferOn(p){ return !!offerCodeOf(p); }
 function isB1G1(p){ return offerCodeOf(p) === "B1G1"; }
-function isComboFamily(p){ const c = offerCodeOf(p); return !!c && c !== "B1G1"; }
+// Special Combo Offers lists EVERY offered product (B1G1 included); the Buy 1 Get 1 card is the B1G1-only shortcut.
+function isComboFamily(p){ return !!offerCodeOf(p); }
 function hasB1G1Offer(){ return allProducts().some(isB1G1); }
 function hasComboOffer(){ return allProducts().some(isComboFamily); }
 function hasSpecOffer(){ return hasB1G1Offer() || hasComboOffer(); }
@@ -4426,7 +4428,7 @@ function renderBudgetCards(){
   const seasonalCard = document.getElementById("seasonalOfferCard");
   if(seasonalCard) seasonalCard.setAttribute("aria-label", SEASONAL_SALE_LABEL);
   // First tiles: Buy 1 Get 1 (only while some product has code B1G1), then Special Combo Offers
-  // (only while some product has any other code: COMBO, B2G1 ...).
+  // (only while some product has any offer code - B1G1 included).
   const b1g1Tile = hasB1G1Offer() ? `
     <button class="offer-card offer-specs" onclick="openB1G1Offer()" aria-label="${escapeHtml(B1G1_OFFER_NAME)}">
       ${offerImgTag("offer-spectacles.jpg")}
