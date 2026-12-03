@@ -3350,6 +3350,58 @@ let searchScope = "page";
 // True while the page is showing header-search results (whole catalog): heading + breadcrumb read "Search Results".
 function searchResultsMode(){ return !!searchTerm && searchScope === "all"; }
 
+// ---- Search Results page: a CATEGORY scroll (Watches, Sunglasses, Bags ...) replaces "Shop by Type" ----
+// Tapping a category narrows the results to it; tapping it again shows everything. Only categories that
+// have at least one match for the typed term are listed, and the row is hidden when only one has matches.
+let searchResultCat = "All";
+function productInSearchCat(p, cat){
+  if(cat === "Watches") return p.productCategory === "Watches";
+  return p.productCategory !== "Watches" && inAccessoryCategory(p, cat);
+}
+function searchResultCategories(){
+  const have = new Set();
+  getFilteredWatches(true).forEach(p => {
+    if(p.productCategory === "Watches") have.add("Watches");
+    else [p.productCategory, ...(p.comboCats || [])].forEach(c => { if(c && c !== "Watches") have.add(c); });
+  });
+  const order = ["Watches", ...accessoryCategoriesPresent()];
+  return order.filter(c => have.has(c)).concat([...have].filter(c => !order.includes(c)));
+}
+// Same photos as the Home category cards (old file names still work as fallbacks).
+function categoryCardImgCandidates(c){
+  if(c === "Watches") return ["images/cat-watches.jpg", "images/hero-mens.jpg"];
+  const cands = [`images/cat-${imgSlug(c)}.jpg`];
+  if(/spectacle|glass|eyewear/i.test(c)) cands.push("images/cat-spectacles.jpg", "images/hero-accessories.jpg");
+  else if(/jewel/i.test(c)) cands.push("images/cat-chains.jpg");
+  return cands;
+}
+function renderSearchCategoryStrip(){
+  const strip = document.getElementById("catStrip");
+  const heading = document.getElementById("catStripHeading");
+  if(!strip) return;
+  const cats = searchResultCategories();
+  if(searchResultCat !== "All" && !cats.includes(searchResultCat)) searchResultCat = "All";
+  const show = cats.length > 1;
+  if(!show) searchResultCat = "All";
+  strip.style.display = show ? "" : "none";
+  if(heading){ heading.textContent = "Shop by Category"; heading.style.display = show ? "" : "none"; }
+  strip.innerHTML = show ? cats.map(c => {
+    const cands = categoryCardImgCandidates(c);
+    const active = searchResultCat === c;
+    return `
+      <button class="cat-pick-card ${active?'active':''}" onclick="setSearchResultCat('${escForInlineJs(c)}')" aria-pressed="${active}" aria-label="Show ${escapeHtml(c)} results">
+        <img src="${cands[0]}" alt="${escapeHtml(c)}" loading="lazy" data-alt="${cands.slice(1).join('|')}" onerror="chipImgNext(this)">
+        <div class="cat-pick-overlay"><span class="cat-pick-label">${escapeHtml(c)}</span></div>
+      </button>`;
+  }).join("") : "";
+}
+function setSearchResultCat(c){
+  searchResultCat = (searchResultCat === c) ? "All" : c;
+  currentPage = 1;
+  renderCategories(); renderGrid();
+  updatePageChrome();
+}
+
 // ---------- Cart persistence (localStorage) ----------
 // Without this, the cart lived only in a JS variable - a page refresh,
 // the OS killing a backgrounded mobile browser tab, or an accidental tab
@@ -4119,6 +4171,7 @@ function sortAccessorySubcats(list){
 // "Shop by Type" is not shown on these Offers pages - only on the Under-price tiers and normal browsing pages.
 const TYPE_STRIP_HIDDEN_FILTERS = ["offers", "seasonal", "specoffer", "b1g1"];
 function renderCategories(){
+  if(searchResultsMode()){ renderSearchCategoryStrip(); return; }
   const strip0 = document.getElementById("catStrip");
   const heading0 = document.getElementById("catStripHeading");
   if(TYPE_STRIP_HIDDEN_FILTERS.includes(activeFilter)){
@@ -4127,6 +4180,7 @@ function renderCategories(){
     return;
   }
   if(strip0) strip0.style.display = "";
+  if(heading0) heading0.textContent = "Shop by Type";
   const isAcc = activeSection === "accessories";
   const scoped = categoryScopeWatches();
   const present = new Set();
@@ -4506,6 +4560,7 @@ function buildSectionBreadcrumbSegs(){
   const segs = [{ label:"Home", onclick:"goHome()" }];
   if(searchResultsMode()){
     segs.push({ label:"Search Results", onclick:"closeItemDetail()" }); // a link only while a product is open on top of the results
+    if(searchResultCat !== "All") segs.push({ label: searchResultCat, onclick: null });
     return segs;
   }
   if(activeFilter === "b1g1"){
@@ -4733,6 +4788,7 @@ let searchTrackTimer = null;
 function onSearch(){
   const justStartedSearching = !searchTerm;
   const wasWholeCatalogSearch = searchScope === "all" && !!searchTerm;
+  const wasResultsMode = searchResultsMode();
   searchTerm = document.getElementById("searchInput").value.trim().toLowerCase();
   // The box above Filter/Sort only searches the page you are on - except on the Search Results page
   // (opened from the header icon), where it keeps refining that whole-catalog search.
@@ -4746,6 +4802,7 @@ function onSearch(){
   // rebuilds once input settles.
   clearTimeout(searchRenderTimer);
   searchRenderTimer = setTimeout(() => {
+    if(wasResultsMode || searchResultsMode()) renderCategories(); // refresh/restore the category scroll or the type strip
     renderGrid();
     updateGenderHeroVisibility();
     // Only the moment the search box goes from empty to non-empty - not
@@ -4991,7 +5048,9 @@ function submitSearchOverlay(){
   clearTimeout(searchRenderTimer);
   searchScope = "all";
   searchTerm = term.toLowerCase();
+  searchResultCat = "All";
   currentPage = 1;
+  renderCategories(); // Shop by Type -> category scroll
   renderGrid();
   updateGenderHeroVisibility();
   closeSearchOverlay();
@@ -5046,6 +5105,7 @@ function cancelHomeFilters(){
 function resetFilterState(){
   activeSection = "watches";
   searchTerm = "";
+  searchResultCat = "All";
   const searchInput = document.getElementById("searchInput");
   if(searchInput) searchInput.value = "";
   activeCategory = "All"; activeBrands.clear();
@@ -5305,7 +5365,7 @@ function renderFilterSheet(){
   filterOptionSearchInput(); // re-apply any active search text to the freshly-rendered chips
 }
 
-function getFilteredWatches(){
+function getFilteredWatches(ignoreSearchCat){
   // Browsing - and the search box above Filter/Sort - stays scoped to the page you are on
   // (one category, Watches, an offers page ...). Only the HEADER search icon searches the
   // whole catalog (watches + every accessory category): searchScope === "all".
@@ -5321,6 +5381,7 @@ function getFilteredWatches(){
       const haystack = `${watch.name} ${watch.brand} ${watch.productCategory} ${watch.category} ${watch.description} ${availKeywords} ${watch.productCategory === "Sunglasses" ? "spectacles sunglass eyewear" : ""}`.toLowerCase();
       if(!searchTextMatches(haystack, searchTerm)) return false;
     }
+    if(!ignoreSearchCat && searchResultsMode() && searchResultCat !== "All" && !productInSearchCat(watch, searchResultCat)) return false;
     if(activeGender && !watchMatchesGender(watch, activeGender)) return false;
     if(activeCategory !== "All" && !segmentMatches(watch, activeCategory)) return false;
     if(activeBrands.size > 0 && !activeBrands.has(watch.brand)) return false;
