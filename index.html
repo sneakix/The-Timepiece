@@ -2081,7 +2081,7 @@
   <div class="home-hero-banner">
     <img src="images/home-hero-banner.jpg" alt="" onerror="this.remove()">
     <div class="home-hero-ctas">
-      <button class="home-hero-btn home-hero-btn-shop" onclick="showAllProducts()">Watches</button>
+      <button class="home-hero-btn home-hero-btn-shop" onclick="showAllProducts()">Shop</button>
     </div>
   </div>
   <!-- Products: one card per product type, just under the hero.
@@ -2875,6 +2875,20 @@ function compareFeaturedOrder(a, b){
   return (newArrivalRank(b) - newArrivalRank(a)) || (b.order - a.order);
 }
 
+// Sheet spellings of a Bags type that mean ONE named type on the site (any case, singular/plural):
+//   Tote, Tote Bag, Ladies Bag, Lady Bag                          -> "Ladies Bag"
+//   Trekking Backpack, Trekking/Travel Bagpack, Travel Backpack   -> "Travel Backpack"
+// Everything else is shown exactly as typed.
+const SUBCAT_LADIES_BAG = "Ladies Bag";
+const SUBCAT_TRAVEL_BACKPACK = "Travel Backpack";
+function canonicalSubcategory(productCategory, sub){
+  const t = String(sub || "").trim();
+  if(!t || accessoryCatKey(productCategory) !== "bag") return t;
+  const k = t.toLowerCase().replace(/[^a-z]+/g, " ").trim();
+  if(/^(totes?( bags?)?|ladies bags?|lady bags?|ladys bags?)$/.test(k)) return SUBCAT_LADIES_BAG;
+  if(/^(trekking|trecking|travel) ?(back ?pack|bag ?pack)s?$/.test(k) || /^(trekking|trecking)$/.test(k)) return SUBCAT_TRAVEL_BACKPACK;
+  return t;
+}
 const SUBCAT_KEYS = ["Sub Category", "Sub_Category", "SubCategory", "Subcategory", "Sub category"];
 function rowsToWatches(rows){
   // Old layout (no Sub Category column anywhere): every row is a watch and
@@ -2919,7 +2933,7 @@ function rowsToWatches(rows){
     // "category" is the item's TYPE inside its product category (Analog,
     // Aviator, Backpack...) - it's what the sub-category chips, Type filter
     // and segmentMatches() work on, for watches and everything else alike.
-    const category = hasSubCol ? subCell : catCell;
+    const category = hasSubCol ? canonicalSubcategory(productCategory, subCell) : catCell;
     // Gender comes from its own sheet column (Men / Women / Unisex).
     // Anything missing or not recognized defaults to Unisex (shown under
     // both Men's and Women's) rather than disappearing from both - safer
@@ -3085,6 +3099,7 @@ function applyCatalogRows(rawRows, isLiveFetch){
   hasAccessories = ACCESSORIES.length > 0;
   updateAccessoryCategoryNav();
   cachedSuggestionPool = buildSearchSuggestionPool();
+  cachedSuggestionPoolAll = buildSearchSuggestionPool(true);
 
   // Recompute whether the Special Offers card should show at all - it's
   // a pure reflection of whether at least one row currently has
@@ -3329,6 +3344,11 @@ let filterNewOnly = false;      // Filter sheet "New Arrivals" toggle
 let filterSaleOnly = false;     // Filter sheet "On Sale" toggle
 let activeSort = "latest"; // latest ("Default") | newest | price_low | price_high | az
 let searchTerm = "";
+// Where the typed term looks: "all" = header search icon (whole catalog); "page" = the search box
+// above Filter/Sort (only the page you are on: that category, offers page, Watches ...).
+let searchScope = "page";
+// True while the page is showing header-search results (whole catalog): heading + breadcrumb read "Search Results".
+function searchResultsMode(){ return !!searchTerm && searchScope === "all"; }
 
 // ---------- Cart persistence (localStorage) ----------
 // Without this, the cart lived only in a JS variable - a page refresh,
@@ -3767,21 +3787,26 @@ function searchTextMatches(text, term){
 }
 
 let cachedSuggestionPool = [];
-function buildSearchSuggestionPool(){
+let cachedSuggestionPoolAll = [];
+// all=false: suggestions for the search box above Filter/Sort (current page only).
+// all=true: suggestions for the header search (whole catalog, plus the category names).
+function buildSearchSuggestionPool(all){
   const brands = new Set();
   const segments = new Set();
-  activeCatalog().forEach(watch => {
+  const cats = new Set();
+  (all ? [...WATCHES, ...ACCESSORIES] : activeCatalog()).forEach(watch => {
     if(watch.brand) brands.add(watch.brand);
     watchSegments(watch).forEach(seg => segments.add(seg));
+    if(all && watch.productCategory) cats.add(watch.productCategory);
   });
-  return [...brands, ...segments, "Cash on Delivery"];
+  return [...brands, ...segments, ...cats, "Cash on Delivery"];
 }
 
-function getSearchSuggestions(query){
+function getSearchSuggestions(query, scopeAll){
   const q = query.trim().toLowerCase();
   if(q.length < 1) return [];
 
-  const pool = cachedSuggestionPool;
+  const pool = scopeAll ? cachedSuggestionPoolAll : cachedSuggestionPool;
   const results = [];
   const seen = new Set();
   const addTerm = term => { if(!seen.has(term)){ results.push(term); seen.add(term); } };
@@ -3808,7 +3833,7 @@ function getSearchSuggestions(query){
 function renderSuggestDropdown(listElId, query){
   const listEl = document.getElementById(listElId);
   if(!listEl) return;
-  const suggestions = getSearchSuggestions(query);
+  const suggestions = getSearchSuggestions(query, listElId === "searchOverlaySuggest");
   if(suggestions.length === 0){
     listEl.classList.remove("open");
     listEl.innerHTML = "";
@@ -3981,7 +4006,10 @@ function chipImgCandidates(cat, sub){
   const forms = [base, stripped].filter(Boolean).flatMap(f => [f, f.replace(/s$/, ""), f + "s"]);
   // Jewellery was "Chains" before: keep finding seg-chains-*.jpg photos until they are renamed.
   const slugs = catSlug === "jewellery" ? [catSlug, "chains"] : (catSlug === "sunglasses" ? [catSlug, "spectacles"] : [catSlug]);
-  return [...new Set(forms)].flatMap(f => slugs.map(sl => `images/seg-${sl}-${f}.jpg`));
+  const main = [...new Set(forms)].flatMap(f => slugs.map(sl => `images/seg-${sl}-${f}.jpg`));
+  // Old picture names keep working after the renames (Tote -> Ladies Bag, Trekking Backpack -> Travel Backpack).
+  const legacy = { "bags|ladies-bag": ["tote", "tote-bag"], "bags|travel-backpack": ["trekking-backpack", "travel-bagpack", "trekking-bagpack", "trekking"] };
+  return main.concat((legacy[`${catSlug}|${base}`] || []).map(x => `images/seg-${catSlug}-${x}.jpg`));
 }
 function chipImgNext(img){
   const rest = (img.dataset.alt || "").split("|").filter(Boolean);
@@ -4077,7 +4105,7 @@ function categoryScopeWatches(){
 // "Sling/Side Bag", "Trekking"/"Trecking" all land in the right slot.
 // Anything that matches no pattern goes after these, in sheet order.
 const ACCESSORY_SUBCATEGORY_ORDER = {
-  bag: [/hand/i, /tote/i, /duff/i, /side|sling/i, /tre[ck]/i]
+  bag: [/hand/i, /ladies|tote/i, /duff/i, /side|sling/i, /travel|tre[ck]/i]
 };
 function sortAccessorySubcats(list){
   const rules = ACCESSORY_SUBCATEGORY_ORDER[accessoryCatKey(activeAccessoryCat)];
@@ -4171,7 +4199,7 @@ function updateSecondaryNavActiveOnly(){
   const navBack = document.getElementById("navBackBtn");
 
   if(navHome) navHome.classList.toggle("active", onWelcomePage && !suppressActive);
-  if(navAll) navAll.classList.toggle("active", !suppressActive && !onWelcomePage && inWatches && activeFilter === "all");
+  if(navAll) navAll.classList.toggle("active", !suppressActive && !onWelcomePage && inWatches && activeFilter === "all" && !searchResultsMode());
   if(navPremium) navPremium.classList.toggle("active", !suppressActive && !onWelcomePage && inWatches && activeFilter === "premium3000");
   if(navOffers) navOffers.classList.toggle("active", !suppressActive && !onWelcomePage && ((inWatches && ["offers","under500","under1000","under1500","under2000","seasonal"].includes(activeFilter)) || offerPageOn()));
   if(navAccessories) navAccessories.classList.toggle("active", !suppressActive && !onWelcomePage && activeSection === "accessories" && !offerPageOn());
@@ -4200,7 +4228,8 @@ function updatePageChrome(){
   const isPlainAllProducts = activeSection === "watches" && activeGender === null && activeFilter === "all";
   const isOffersTier = (activeSection === "watches" && ["offers", "under500", "under1000", "under1500", "under2000", "seasonal"].includes(activeFilter)) || offerPageOn();
   let label = "Watches";
-  if(activeFilter === "b1g1") label = B1G1_OFFER_NAME;
+  if(searchResultsMode()) label = "Search Results";
+  else if(activeFilter === "b1g1") label = B1G1_OFFER_NAME;
   else if(activeFilter === "specoffer") label = SPEC_OFFER_NAME;
   else if(activeSection === "accessories") label = activeAccessoryCat;
   else if(activeGender === "M") label = "Men's Watches";
@@ -4216,7 +4245,7 @@ function updatePageChrome(){
   else if(activeFilter === "seasonal") label = SEASONAL_SALE_LABEL;
 
   if(heading){ heading.textContent = label; heading.style.display = ""; }
-  if(tiles) tiles.style.display = isPlainAllProducts ? "flex" : "none";
+  if(tiles) tiles.style.display = (isPlainAllProducts && !searchResultsMode()) ? "flex" : "none";
   if(specBanner){
     const showSpec = activeSection === "accessories" && accessoryCatKey(activeAccessoryCat) === accessoryCatKey("Sunglasses") && !offerPageOn() && specBannerCodes().length > 0;
     specBanner.style.display = showSpec ? "" : "none";
@@ -4389,6 +4418,7 @@ const HOME_BANNER_ITEMS = [
   { label:"Watches",    cat:"Watches" },
   { label:"Sunglasses", cat:"Sunglasses" },
   { label:"Bags",       cat:"Bags" },
+  { label:"Ladies Bag", cat:"Bags", sub:SUBCAT_LADIES_BAG },   // opens Bags with this type picked; hidden while no Bags product has it
   { label:"Belts",      cat:"Belts" },
   { label:"Wallets",    cat:"Wallets" },
   { label:"Jackets",    cat:"Jackets" },
@@ -4399,13 +4429,18 @@ const HOME_BANNER_ITEMS = [
 function homeBannerRealCategory(it){
   return accessoryCategoriesPresent().find(c => accessoryCatKey(c) === accessoryCatKey(it.cat)) || null;
 }
+// A banner item with a "sub" shows only while at least one product of that category has that type.
+function homeBannerSubPresent(it){
+  const real = homeBannerRealCategory(it);
+  return !!real && ACCESSORIES.some(a => inAccessoryCategory(a, real) && segmentMatches(a, it.sub));
+}
 function renderHomeAllCatBanner(){
   const box = document.getElementById("homeAllCatBanner");
   const ctas = document.getElementById("homeAllCatCtas");
   if(!box || !ctas) return;
   ctas.innerHTML = HOME_BANNER_ITEMS.map((it, i) => {
     // Label = the category name exactly as the nav / cards / menu show it (from the sheet).
-    const name = it.cat === "Watches" ? it.label : homeBannerRealCategory(it);
+    const name = it.cat === "Watches" ? it.label : (it.sub ? (homeBannerSubPresent(it) ? it.label : null) : homeBannerRealCategory(it));
     return name ? `<button class="home-hero-btn home-hero-btn-shop" onclick="openHomeBannerItem(${i})">${escapeHtml(name)}</button>` : "";
   }).join("");
   box.style.display = ctas.innerHTML ? "" : "none";
@@ -4415,7 +4450,9 @@ function openHomeBannerItem(i){
   if(!it) return;
   if(it.cat === "Watches"){ showAllProducts(); return; }
   const real = homeBannerRealCategory(it);
-  if(real) openAccessoryCategory(real);
+  if(!real) return;
+  openAccessoryCategory(real);
+  if(it.sub) setCategory(it.sub);
 }
 
 function renderBudgetCards(){
@@ -4467,6 +4504,10 @@ function renderBudgetCards(){
 // Men's > Product Name") instead of collapsing straight to Home.
 function buildSectionBreadcrumbSegs(){
   const segs = [{ label:"Home", onclick:"goHome()" }];
+  if(searchResultsMode()){
+    segs.push({ label:"Search Results", onclick:"closeItemDetail()" }); // a link only while a product is open on top of the results
+    return segs;
+  }
   if(activeFilter === "b1g1"){
     segs.push({ label:"Combo & Offers", onclick:"goToOffers()" });
     segs.push({ label: B1G1_OFFER_NAME, onclick:"selectPriceTierHero('b1g1')" });
@@ -4691,7 +4732,11 @@ let searchRenderTimer = null;
 let searchTrackTimer = null;
 function onSearch(){
   const justStartedSearching = !searchTerm;
+  const wasWholeCatalogSearch = searchScope === "all" && !!searchTerm;
   searchTerm = document.getElementById("searchInput").value.trim().toLowerCase();
+  // The box above Filter/Sort only searches the page you are on - except on the Search Results page
+  // (opened from the header icon), where it keeps refining that whole-catalog search.
+  searchScope = (wasWholeCatalogSearch && searchTerm) ? "all" : "page";
   currentPage = 1;
 
   // Debounced: rebuilding the whole grid (up to 12 full card templates,
@@ -4932,18 +4977,19 @@ function showAllProducts(presetCategory){
 // The search overlay's "Search" button / Enter key. If opened from a
 // product page, closes it first so the grid underneath (the one the
 // search actually applies to) becomes visible again. If opened from
-// Home, hands off into All Products with the typed term applied. If
-// already browsing Shop, just applies the search to the grid that's
-// already showing, without navigating anywhere.
+// any other page (Home, a category, offers), hands off into All Products
+// with that page's category/filters cleared, and searches the WHOLE catalog.
+// (The search box above Filter/Sort is the one that stays on its own page.)
 function submitSearchOverlay(){
   const input = document.getElementById("searchOverlayInput");
   const term = input ? input.value.trim() : "";
   if(!term) return;
   if(itemDetailWatchId !== null) closeItemDetail();
-  if(onWelcomePage) showAllProducts();
+  showAllProducts(); // from ANY page: clear that page's category/filters, then search everything
   const searchInput = document.getElementById("searchInput");
   if(searchInput) searchInput.value = term;
   clearTimeout(searchRenderTimer);
+  searchScope = "all";
   searchTerm = term.toLowerCase();
   currentPage = 1;
   renderGrid();
@@ -5260,14 +5306,10 @@ function renderFilterSheet(){
 }
 
 function getFilteredWatches(){
-  // Browsing without a search term stays scoped to whichever section
-  // you're in (Watches or Accessories) - gender/category/brand chips are
-  // section-specific and merging catalogs there would mix unrelated
-  // filters together. The moment a search term is typed, though, it
-  // should find a match regardless of which sheet it's sitting in -
-  // nobody searching "sunglasses" expects to be told to go check a
-  // different section first - so search pulls from both.
-  const source = searchTerm ? [...WATCHES, ...ACCESSORIES] : activeCatalog();
+  // Browsing - and the search box above Filter/Sort - stays scoped to the page you are on
+  // (one category, Watches, an offers page ...). Only the HEADER search icon searches the
+  // whole catalog (watches + every accessory category): searchScope === "all".
+  const source = (searchTerm && searchScope === "all") ? [...WATCHES, ...ACCESSORIES] : activeCatalog();
   return source.filter(watch=>{
     // The search bar always respects whatever category/filters are
     // currently active - it narrows the already-filtered set rather than
@@ -5419,7 +5461,7 @@ function renderGrid(){
     if(activeSection === "accessories" && !searchTerm && !offerPageOn()){
       grid.innerHTML = "";
     } else {
-      grid.innerHTML = `<div class="grid-empty"><span class="emoji" aria-hidden="true">🔎</span>${offerPageOn() ? "No offers match your filters." : "No watches match your search."}</div>`;
+      grid.innerHTML = `<div class="grid-empty"><span class="emoji" aria-hidden="true">🔎</span>${offerPageOn() ? "No offers match your filters." : (searchTerm && searchScope === "all") ? "No products match your search." : activeSection === "watches" ? "No watches match your search." : "No items match your search."}</div>`;
     }
     renderPagination(0);
     return;
