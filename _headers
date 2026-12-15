@@ -1,0 +1,7 @@
+# Timepiece - Cloudflare Pages security headers. Keep this file next to index.html (site root).
+# No script-src on purpose: the page uses inline handlers.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
