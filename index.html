@@ -2003,13 +2003,13 @@
 </script>
 
 <!-- ===== Microsoft Clarity ===== -->
-<!-- Microsoft Clarity - Project ID: zpf5q05s4i -->
+<!-- Microsoft Clarity - Project ID: xxjjzc2zg1 -->
 <script type="text/javascript">
   (function(c,l,a,r,i,t,y){
     c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
     t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
     y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-  })(window, document, "clarity", "script", "zpf5q05s4i");
+  })(window, document, "clarity", "script", "xxjjzc2zg1");
 </script>
 </head>
 <body>
@@ -2057,7 +2057,7 @@
        updateAccessoryCategoryNav() whenever that sheet loads/changes.
        Empty and takes up no space until then. -->
   <span id="navAccessoryCatBtns" style="display:contents"></span>
-  <button class="secondary-nav-btn" id="navOffersBtn" onclick="goToOffers()">Budget, Combo &amp; Offers</button>
+  <button class="secondary-nav-btn" id="navOffersBtn" onclick="goToOffers()">Combo &amp; Offers</button>
 </nav>
 
 <nav class="breadcrumb" id="breadcrumbNav" aria-label="Breadcrumb" style="display:none"></nav>
@@ -2138,7 +2138,7 @@
        images/christmas-landscape.jpg (landscape, 21:9), images/offer-500.jpg,
        offer-1000.jpg, offer-1500.jpg (portrait). -->
   <section class="home-cat-section" id="homeBudgetSection" style="display:none">
-    <h2 class="home-cat-heading">Budget, Combo &amp; Offers</h2>
+    <h2 class="home-cat-heading">Combo &amp; Offers</h2>
     <button class="offer-seasonal-banner" id="seasonalOfferCard" style="display:none" onclick="selectPriceTierHero('seasonal')">
       <img class="offer-seasonal-banner-img" src="images/christmas-landscape.jpg" alt="" onerror="this.remove()">
       <span class="offer-seasonal-banner-label" id="seasonalBannerLabel"></span>
@@ -2233,7 +2233,7 @@
       <button onclick="goHome()">Home</button>
       <button onclick="showAllProducts()">Watches</button>
       <span id="footerAccessoryCatLinks" style="display:contents"></span>
-      <button onclick="goToOffers()">Budget, Combo &amp; Offers</button>
+      <button onclick="goToOffers()">Combo &amp; Offers</button>
       <button onclick="openPoliciesPage()">Terms &amp; Policy</button>
       <a href="#" id="footerContactUs" target="_blank" rel="noopener">Contact Us</a>
     </div>
@@ -2286,7 +2286,7 @@
          updateAccessoryCategoryNav() whenever that sheet loads/changes.
          Empty and takes up no space until then. -->
     <div id="hamburgerAccessoryCatLinks"></div>
-    <button class="hamburger-link" onclick="closeHamburger(); goToOffers();">Budget, Combo &amp; Offers</button>
+    <button class="hamburger-link" onclick="closeHamburger(); goToOffers();">Combo &amp; Offers</button>
 
     <a class="hamburger-link wa-link" id="hamburgerWaBtn" href="#" target="_blank" rel="noopener" onclick="closeHamburger()">Contact Us</a>
     <button class="hamburger-link no-border" onclick="closeHamburger(); openPoliciesPage()">Terms & Policy</button>
@@ -2533,7 +2533,7 @@
 </div>
 
 <!-- Checkout sheet -->
-<div class="overlay" id="checkoutOverlay" data-clarity-mask="True" onclick="if(event.target===this) closeSheet('checkoutOverlay')">
+<div class="overlay" id="checkoutOverlay" onclick="if(event.target===this) closeSheet('checkoutOverlay')">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="checkoutHeading">
     <button class="close-x" onclick="closeSheet('checkoutOverlay')" aria-label="Close">✕</button>
     <div class="sheet-handle"></div>
@@ -2710,23 +2710,6 @@ function waCardBtnHtml(watch){
 function trackEvent(name, params){
   try {
     if(typeof gtag === "function") gtag('event', name, params || {});
-  } catch(e){ /* analytics should never break the site */ }
-
-  // Clarity gets the same event, plus three tags that label the session
-  // recording so it can be filtered by what the visitor last looked at,
-  // last searched for, and how far into the cart flow they got.
-  // Separate try/catch so a Clarity failure can never skip or break GA4.
-  try {
-    if(typeof clarity === "function"){
-      const p = params || {};
-      clarity("event", name);
-      // last_product = the product being viewed (view_item only, not every event that carries a name).
-      if(name === "view_item" && p.item_name) clarity("set", "last_product", String(p.item_name).slice(0, 100));
-      if(p.search_term) clarity("set", "last_search", String(p.search_term).slice(0, 100));
-      // cart_stage = the latest step reached in the cart flow; value is the event name itself.
-      // Local array (not a top-level const) so this can never hit a load-order TDZ error.
-      if(["add_to_cart", "begin_checkout", "generate_lead"].includes(name)) clarity("set", "cart_stage", name);
-    }
   } catch(e){ /* analytics should never break the site */ }
 }
 const FACEBOOK_URL = "https://facebook.com/thetimepiece/";
@@ -3436,59 +3419,12 @@ function saveCartToStorage(){
   }
 }
 
-// localStorage is editable by anyone in DevTools, so a saved cart line is
-// untrusted input, not our own data. This rebuilds each line from known
-// fields only, with the right types and sane ranges, and returns null for
-// a line that cannot be trusted (it is then dropped). Prices and offers are
-// re-checked against the live catalog again at checkout (see
-// freshenCartForCheckout) - this just keeps junk out of the render code.
-const CART_MAX_LINES = 50;
-function cleanCartLine(raw){
-  if(!raw || typeof raw !== "object") return null;
-  // IDs are 32-bit hash numbers (see hashId). Digits only, so the value is
-  // safe inside onclick="openCartItemDetail(${item.watchId})".
-  const idOk = (typeof raw.watchId === "number" && Number.isSafeInteger(raw.watchId) && raw.watchId >= 0) ||
-               (typeof raw.watchId === "string" && /^\d{1,10}$/.test(raw.watchId));
-  if(!idOk) return null;
-  const watchId = Number(raw.watchId);
-  if(typeof raw.price !== "number" || !Number.isFinite(raw.price) || raw.price < 0) return null;
-  const price = raw.price;
-  // Quantity: whole number, never below 1 (no negative/zero totals). The
-  // ceiling is only a sanity limit - addToCart merges repeat adds into one
-  // line, so it can legitimately pass the 1-10 per-add cap.
-  const q = Math.floor(Number(raw.qty));
-  const qty = Number.isFinite(q) && q >= 1 ? Math.min(q, 99) : 1;
-  const marketPrice = (typeof raw.marketPrice === "number" && Number.isFinite(raw.marketPrice) && raw.marketPrice > price) ? raw.marketPrice : null;
-  const str = (v, max) => typeof v === "string" ? v.slice(0, max) : "";
-  const image = /^\s*(javascript|vbscript|data):/i.test(str(raw.image, 500)) ? "" : str(raw.image, 500);
-  const link = /^https?:\/\/[^\s"'<>]+#(watch|accessory)-\d+$/.test(str(raw.link, 500)) ? raw.link : SITE_URL;
-  // Offer code: letters/digits only, max 20 (same shape parseOfferCode
-  // produces). Older carts stored only specOffer:true, which meant B1G1.
-  // A present-but-empty offerCode wins over specOffer, like offerCodeOf().
-  let offerCode = "";
-  if(typeof raw.offerCode === "string") offerCode = raw.offerCode.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);
-  else if(raw.offerCode === undefined && raw.specOffer === true) offerCode = "B1G1";
-  return {
-    watchId,
-    name: str(raw.name, 200),
-    brand: str(raw.brand, 200),
-    price,
-    marketPrice,
-    image,
-    link,
-    codAvailable: raw.codAvailable === true,
-    qty,
-    specOffer: !!offerCode,
-    offerCode
-  };
-}
-
 function loadCartFromStorage(){
   try {
     const raw = localStorage.getItem(CART_STORAGE_KEY);
     if(!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.slice(0, CART_MAX_LINES).map(cleanCartLine).filter(Boolean) : [];
+    return Array.isArray(parsed) ? parsed : [];
   } catch(e){
     return [];
   }
@@ -3511,29 +3447,12 @@ function saveSavedToStorage(){
   }
 }
 
-// Saved list = plain array of product IDs (hashId numbers), editable by the
-// shopper like the cart. Keep only whole non-negative numbers (digit-only
-// strings are converted), no duplicates, capped. Anything else is dropped
-// before it can reach an onclick="toggleSaved(${id})" template.
-const SAVED_MAX = 200;
-function cleanSavedIds(raw){
-  if(!Array.isArray(raw)) return [];
-  const out = [];
-  for(const v of raw){
-    const ok = (typeof v === "number" && Number.isSafeInteger(v) && v >= 0) || (typeof v === "string" && /^\d{1,10}$/.test(v));
-    if(!ok) continue;
-    const n = Number(v);
-    if(!out.includes(n)) out.push(n);
-    if(out.length >= SAVED_MAX) break;
-  }
-  return out;
-}
-
 function loadSavedFromStorage(){
   try {
     const raw = localStorage.getItem(SAVED_STORAGE_KEY);
     if(!raw) return [];
-    return cleanSavedIds(JSON.parse(raw));
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
   } catch(e){
     return [];
   }
@@ -4077,7 +3996,7 @@ function renderFilterStrip(){
 // "under2000"/"premium3000", which no longer have a pill of their own here
 // but still need a human-readable label for the removable chip in the
 // selected-filters row (see renderSelectedFilters).
-const QUICK_FILTER_LABELS = { offers:"Budget, Combo & Offers", under500:"Under ₹500", under1000:"Under ₹1,000", under1500:"Under ₹1,500", under2000:"Under ₹2,000", premium3000:"Premium" };
+const QUICK_FILTER_LABELS = { offers:"Combo & Offers", under500:"Under ₹500", under1000:"Under ₹1,000", under1500:"Under ₹1,500", under2000:"Under ₹2,000", premium3000:"Premium" };
 
 function setFilter(key){
   activeFilter = key;
@@ -4115,19 +4034,10 @@ function selectPriceTierHero(key){
 // Without this, any value containing an apostrophe (e.g. "Women's")
 // prematurely closes the JS string and silently breaks the click handler.
 function escForInlineJs(str){
-  // Two layers, in this order: the value sits inside a JS string inside an
-  // HTML attribute, and the browser decodes the attribute (HTML) BEFORE it
-  // runs the JS. So escape for JS first, then for HTML. HTML-escaping last
-  // is what also neutralizes "&" (e.g. "&quot;" typed into a sheet cell
-  // would otherwise be decoded into a real quote and break out of the string).
-  const js = String(str)
+  return String(str)
     .replace(/\\/g, "\\\\")
     .replace(/'/g, "\\'")
-    .replace(/\r/g, "\\r")
-    .replace(/\n/g, "\\n")
-    .replace(/\u2028/g, "\\u2028")
-    .replace(/\u2029/g, "\\u2029");
-  return escapeHtml(js);
+    .replace(/"/g, "&quot;");
 }
 
 // Category is now a pure watch TYPE from the sheet (Watches/Boots/Ballet/
@@ -4381,7 +4291,7 @@ function updatePageChrome(){
   else if(activeGender === "C") label = "Couple Watches";
   else if(activeGender === "MW") label = "Unisex Watches";
   else if(activeFilter === "premium3000") label = "Premium";
-  else if(activeFilter === "offers") label = "Budget, Combo & Offers";
+  else if(activeFilter === "offers") label = "Combo & Offers";
   else if(activeFilter === "under500") label = "Watches Under ₹500";
   else if(activeFilter === "under1000") label = "Watches Under ₹1,000";
   else if(activeFilter === "under1500") label = "Watches Under ₹1,500";
@@ -4654,10 +4564,10 @@ function buildSectionBreadcrumbSegs(){
     return segs;
   }
   if(activeFilter === "b1g1"){
-    segs.push({ label:"Budget, Combo & Offers", onclick:"goToOffers()" });
+    segs.push({ label:"Combo & Offers", onclick:"goToOffers()" });
     segs.push({ label: B1G1_OFFER_NAME, onclick:"selectPriceTierHero('b1g1')" });
   } else if(activeFilter === "specoffer"){
-    segs.push({ label:"Budget, Combo & Offers", onclick:"goToOffers()" });
+    segs.push({ label:"Combo & Offers", onclick:"goToOffers()" });
     segs.push({ label: SPEC_OFFER_NAME, onclick:"selectPriceTierHero('specoffer')" });
   } else if(activeSection === "accessories"){
     segs.push({ label: activeAccessoryCat, onclick:`openAccessoryCategory('${escForInlineJs(activeAccessoryCat)}')` });
@@ -4676,12 +4586,12 @@ function buildSectionBreadcrumbSegs(){
   } else if(activeFilter === "premium3000"){
     segs.push({ label:"Premium", onclick:"selectPriceTierHero('premium3000')" });
   } else if(activeFilter === "offers"){
-    segs.push({ label:"Budget, Combo & Offers", onclick:"goToOffers()" });
+    segs.push({ label:"Combo & Offers", onclick:"goToOffers()" });
   } else if(["under500","under1000","under1500","under2000"].includes(activeFilter)){
-    segs.push({ label:"Budget, Combo & Offers", onclick:"goToOffers()" });
+    segs.push({ label:"Combo & Offers", onclick:"goToOffers()" });
     segs.push({ label: QUICK_FILTER_LABELS[activeFilter], onclick:`selectPriceTierHero('${activeFilter}')` });
   } else if(activeFilter === "seasonal"){
-    segs.push({ label:"Budget, Combo & Offers", onclick:"goToOffers()" });
+    segs.push({ label:"Combo & Offers", onclick:"goToOffers()" });
     segs.push({ label: SEASONAL_SALE_LABEL, onclick:"selectPriceTierHero('seasonal')" });
   } else {
     segs.push({ label:"Watches", onclick:"showAllProducts()" });
@@ -6204,7 +6114,7 @@ function renderItemDetail(){
     </div>
     ${hasMultiplePhotos ? `
       <div class="lightbox-thumbs item-detail-thumbs">
-        ${watch.images.map((src,i)=>`<img src="${escapeHtml(src)}" class="${i===itemDetailPhotoIndex?'active':''}" onclick="itemDetailPhotoGoTo(${i})" alt="View angle ${i+1}">`).join("")}
+        ${watch.images.map((src,i)=>`<img src="${src}" class="${i===itemDetailPhotoIndex?'active':''}" onclick="itemDetailPhotoGoTo(${i})" alt="View angle ${i+1}">`).join("")}
       </div>
     ` : ""}
 
@@ -6732,7 +6642,7 @@ function backToCart(){
 // Suggestions only: the District box accepts any typed value, so a district
 // created after this list was compiled can still be entered. State must be
 // one of these (full names, e.g. "Kerala", never "KL").
-const INDIA_STATES_DISTRICTS = {"Andaman and Nicobar Islands":["Nicobar","North and Middle Andaman","South Andaman"],"Andhra Pradesh":["Anantapur","Chittoor","East Godavari","Guntur","Krishna","Kurnool","Nellore","Prakasam","Srikakulam","Visakhapatnam","Vizianagaram","West Godavari","YSR Kadapa"],"Arunachal Pradesh":["Anjaw","Changlang","Dibang Valley","East Kameng","East Siang","Kra Daadi","Kurung Kumey","Lohit","Longding","Lower Dibang Valley","Lower Siang","Lower Subansiri","Namsai","Papum Pare","Siang","Tawang","Tirap","Upper Siang","Upper Subansiri","West Kameng","West Siang"],"Assam":["Baksa","Barpeta","Biswanath","Bongaigaon","Cachar","Charaideo","Chirang","Darrang","Dhemaji","Dhubri","Dibrugarh","Dima Hasao","Goalpara","Golaghat","Hailakandi","Hojai","Jorhat","Kamrup","Kamrup Metropolitan","Karbi Anglong","Karimganj","Kokrajhar","Lakhimpur","Majuli","Morigaon","Nagaon","Nalbari","Sivasagar","Sonitpur","South Salmara-Mankachar","Tinsukia","Udalguri","West Karbi Anglong"],"Bihar":["Araria","Arwal","Aurangabad","Banka","Begusarai","Bhagalpur","Bhojpur","Buxar","Darbhanga","East Champaran (Motihari)","Gaya","Gopalganj","Jamui","Jehanabad","Kaimur (Bhabua)","Katihar","Khagaria","Kishanganj","Lakhisarai","Madhepura","Madhubani","Munger (Monghyr)","Muzaffarpur","Nalanda","Nawada","Patna","Purnia (Purnea)","Rohtas","Saharsa","Samastipur","Saran","Sheikhpura","Sheohar","Sitamarhi","Siwan","Supaul","Vaishali","West Champaran"],"Chandigarh":["Chandigarh"],"Chhattisgarh":["Balod","Baloda Bazar","Balrampur","Bastar","Bemetara","Bijapur","Bilaspur","Dantewada (South Bastar)","Dhamtari","Durg","Gariyaband","Janjgir-Champa","Jashpur","Kabirdham (Kawardha)","Kanker (North Bastar)","Kondagaon","Korba","Korea (Koriya)","Mahasamund","Mungeli","Narayanpur","Raigarh","Raipur","Rajnandgaon","Sukma","Surajpur","Surguja"],"Dadra and Nagar Haveli and Daman and Diu":["Dadra and Nagar Haveli","Daman","Diu"],"Delhi":["Central Delhi","East Delhi","New Delhi","North Delhi","North East  Delhi","North West  Delhi","Shahdara","South Delhi","South East Delhi","South West  Delhi","West Delhi"],"Goa":["North Goa","South Goa"],"Gujarat":["Ahmedabad","Amreli","Anand","Aravalli","Banaskantha (Palanpur)","Bharuch","Bhavnagar","Botad","Chhota Udepur","Dahod","Dangs (Ahwa)","Devbhoomi Dwarka","Gandhinagar","Gir Somnath","Jamnagar","Junagadh","Kachchh","Kheda (Nadiad)","Mahisagar","Mehsana","Morbi","Narmada (Rajpipla)","Navsari","Panchmahal (Godhra)","Patan","Porbandar","Rajkot","Sabarkantha (Himmatnagar)","Surat","Surendranagar","Tapi (Vyara)","Vadodara","Valsad"],"Haryana":["Ambala","Bhiwani","Charkhi Dadri","Faridabad","Fatehabad","Gurgaon","Hisar","Jhajjar","Jind","Kaithal","Karnal","Kurukshetra","Mahendragarh","Mewat","Palwal","Panchkula","Panipat","Rewari","Rohtak","Sirsa","Sonipat","Yamunanagar"],"Himachal Pradesh":["Bilaspur","Chamba","Hamirpur","Kangra","Kinnaur","Kullu","Lahaul & Spiti","Mandi","Shimla","Sirmaur (Sirmour)","Solan","Una"],"Jammu and Kashmir":["Anantnag","Bandipore","Baramulla","Budgam","Doda","Ganderbal","Jammu","Kargil","Kathua","Kishtwar","Kulgam","Kupwara","Leh","Poonch","Pulwama","Rajouri","Ramban","Reasi","Samba","Shopian","Srinagar","Udhampur"],"Jharkhand":["Bokaro","Chatra","Deoghar","Dhanbad","Dumka","East Singhbhum","Garhwa","Giridih","Godda","Gumla","Hazaribag","Jamtara","Khunti","Koderma","Latehar","Lohardaga","Pakur","Palamu","Ramgarh","Ranchi","Sahibganj","Seraikela-Kharsawan","Simdega","West Singhbhum"],"Karnataka":["Bagalkot","Ballari (Bellary)","Belagavi (Belgaum)","Bengaluru (Bangalore) Rural","Bengaluru (Bangalore) Urban","Bidar","Chamarajanagar","Chikballapur","Chikkamagaluru (Chikmagalur)","Chitradurga","Dakshina Kannada","Davangere","Dharwad","Gadag","Hassan","Haveri","Kalaburagi (Gulbarga)","Kodagu","Kolar","Koppal","Mandya","Mysuru (Mysore)","Raichur","Ramanagara","Shivamogga (Shimoga)","Tumakuru (Tumkur)","Udupi","Uttara Kannada (Karwar)","Vijayapura (Bijapur)","Yadgir"],"Kerala":["Alappuzha","Ernakulam","Idukki","Kannur","Kasaragod","Kollam","Kottayam","Kozhikode","Malappuram","Palakkad","Pathanamthitta","Thiruvananthapuram","Thrissur","Wayanad"],"Ladakh":["Kargil","Leh"],"Lakshadweep":["Agatti","Amini","Androth","Bithra","Chethlath","Kadmath","Kalpeni","Kavaratti","Kilthan","Minicoy"],"Madhya Pradesh":["Agar Malwa","Alirajpur","Anuppur","Ashoknagar","Balaghat","Barwani","Betul","Bhind","Bhopal","Burhanpur","Chhatarpur","Chhindwara","Damoh","Datia","Dewas","Dhar","Dindori","Guna","Gwalior","Harda","Hoshangabad","Indore","Jabalpur","Jhabua","Katni","Khandwa","Khargone","Mandla","Mandsaur","Morena","Narsinghpur","Neemuch","Panna","Raisen","Rajgarh","Ratlam","Rewa","Sagar","Satna","Sehore","Seoni","Shahdol","Shajapur","Sheopur","Shivpuri","Sidhi","Singrauli","Tikamgarh","Ujjain","Umaria","Vidisha"],"Maharashtra":["Ahmednagar","Akola","Amravati","Aurangabad","Beed","Bhandara","Buldhana","Chandrapur","Dhule","Gadchiroli","Gondia","Hingoli","Jalgaon","Jalna","Kolhapur","Latur","Mumbai City","Mumbai Suburban","Nagpur","Nanded","Nandurbar","Nashik","Osmanabad","Palghar","Parbhani","Pune","Raigad","Ratnagiri","Sangli","Satara","Sindhudurg","Solapur","Thane","Wardha","Washim","Yavatmal"],"Manipur":["Bishnupur","Chandel","Churachandpur","Imphal East","Imphal West","Jiribam","Kakching","Kamjong","Kangpokpi","Noney","Pherzawl","Senapati","Tamenglong","Tengnoupal","Thoubal","Ukhrul"],"Meghalaya":["East Garo Hills","East Jaintia Hills","East Khasi Hills","North Garo Hills","Ri Bhoi","South Garo Hills","South West Garo Hills","South West Khasi Hills","West Garo Hills","West Jaintia Hills","West Khasi Hills"],"Mizoram":["Aizawl","Champhai","Kolasib","Lawngtlai","Lunglei","Mamit","Saiha","Serchhip"],"Nagaland":["Dimapur","Kiphire","Kohima","Longleng","Mokokchung","Mon","Peren","Phek","Tuensang","Wokha","Zunheboto"],"Odisha":["Angul","Balangir","Balasore","Bargarh","Bhadrak","Boudh","Cuttack","Deogarh","Dhenkanal","Gajapati","Ganjam","Jagatsinghapur","Jajpur","Jharsuguda","Kalahandi","Kandhamal","Kendrapara","Kendujhar (Keonjhar)","Khordha","Koraput","Malkangiri","Mayurbhanj","Nabarangpur","Nayagarh","Nuapada","Puri","Rayagada","Sambalpur","Sonepur","Sundargarh"],"Puducherry":["Karaikal","Mahe","Pondicherry","Yanam"],"Punjab":["Amritsar","Barnala","Bathinda","Faridkot","Fatehgarh Sahib","Fazilka","Ferozepur","Gurdaspur","Hoshiarpur","Jalandhar","Kapurthala","Ludhiana","Mansa","Moga","Muktsar","Nawanshahr (Shahid Bhagat Singh Nagar)","Pathankot","Patiala","Rupnagar","Sahibzada Ajit Singh Nagar (Mohali)","Sangrur","Tarn Taran"],"Rajasthan":["Ajmer","Alwar","Banswara","Baran","Barmer","Bharatpur","Bhilwara","Bikaner","Bundi","Chittorgarh","Churu","Dausa","Dholpur","Dungarpur","Hanumangarh","Jaipur","Jaisalmer","Jalore","Jhalawar","Jhunjhunu","Jodhpur","Karauli","Kota","Nagaur","Pali","Pratapgarh","Rajsamand","Sawai Madhopur","Sikar","Sirohi","Sri Ganganagar","Tonk","Udaipur"],"Sikkim":["East Sikkim","North Sikkim","South Sikkim","West Sikkim"],"Tamil Nadu":["Ariyalur","Chennai","Coimbatore","Cuddalore","Dharmapuri","Dindigul","Erode","Kanchipuram","Kanyakumari","Karur","Krishnagiri","Madurai","Nagapattinam","Namakkal","Nilgiris","Perambalur","Pudukkottai","Ramanathapuram","Salem","Sivaganga","Thanjavur","Theni","Thoothukudi (Tuticorin)","Tiruchirappalli","Tirunelveli","Tiruppur","Tiruvallur","Tiruvannamalai","Tiruvarur","Vellore","Viluppuram","Virudhunagar"],"Telangana":["Adilabad","Bhadradri Kothagudem","Hyderabad","Jagtial","Jangaon","Jayashankar Bhoopalpally","Jogulamba Gadwal","Kamareddy","Karimnagar","Khammam","Komaram Bheem Asifabad","Mahabubabad","Mahabubnagar","Mancherial","Medak","Medchal","Nagarkurnool","Nalgonda","Nirmal","Nizamabad","Peddapalli","Rajanna Sircilla","Rangareddy","Sangareddy","Siddipet","Suryapet","Vikarabad","Wanaparthy","Warangal (Rural)","Warangal (Urban)","Yadadri Bhuvanagiri"],"Tripura":["Dhalai","Gomati","Khowai","North Tripura","Sepahijala","South Tripura","Unakoti","West Tripura"],"Uttar Pradesh":["Agra","Aligarh","Allahabad","Ambedkar Nagar","Amethi (Chatrapati Sahuji Mahraj Nagar)","Amroha (J.P. Nagar)","Auraiya","Azamgarh","Baghpat","Bahraich","Ballia","Balrampur","Banda","Barabanki","Bareilly","Basti","Bhadohi","Bijnor","Budaun","Bulandshahr","Chandauli","Chitrakoot","Deoria","Etah","Etawah","Faizabad","Farrukhabad","Fatehpur","Firozabad","Gautam Buddha Nagar","Ghaziabad","Ghazipur","Gonda","Gorakhpur","Hamirpur","Hapur (Panchsheel Nagar)","Hardoi","Hathras","Jalaun","Jaunpur","Jhansi","Kannauj","Kanpur Dehat","Kanpur Nagar","Kanshiram Nagar (Kasganj)","Kaushambi","Kushinagar (Padrauna)","Lakhimpur - Kheri","Lalitpur","Lucknow","Maharajganj","Mahoba","Mainpuri","Mathura","Mau","Meerut","Mirzapur","Moradabad","Muzaffarnagar","Pilibhit","Pratapgarh","RaeBareli","Rampur","Saharanpur","Sambhal (Bhim Nagar)","Sant Kabir Nagar","Shahjahanpur","Shamali (Prabuddh Nagar)","Shravasti","Siddharth Nagar","Sitapur","Sonbhadra","Sultanpur","Unnao","Varanasi"],"Uttarakhand":["Almora","Bageshwar","Chamoli","Champawat","Dehradun","Haridwar","Nainital","Pauri Garhwal","Pithoragarh","Rudraprayag","Tehri Garhwal","Udham Singh Nagar","Uttarkashi"],"West Bengal":["Alipurduar","Bankura","Birbhum","Burdwan (Bardhaman)","Cooch Behar","Dakshin Dinajpur (South Dinajpur)","Darjeeling","Hooghly","Howrah","Jalpaiguri","Kalimpong","Kolkata","Malda","Murshidabad","Nadia","North 24 Parganas","Paschim Medinipur (West Medinipur)","Purba Medinipur (East Medinipur)","Purulia","South 24 Parganas","Uttar Dinajpur (North Dinajpur)"]};
+const INDIA_STATES_DISTRICTS = {"Andaman and Nicobar Islands":["Nicobar","North and Middle Andaman","South Andaman"],"Andhra Pradesh":["Anantapur","Chittoor","East Godavari","Guntur","Krishna","Kurnool","Nellore","Prakasam","Srikakulam","Visakhapatnam","Vizianagaram","West Godavari","YSR Kadapa"],"Arunachal Pradesh":["Anjaw","Changlang","Dibang Valley","East Kameng","East Siang","Kra Daadi","Kurung Kumey","Lohit","Longding","Lower Dibang Valley","Lower Siang","Lower Subansiri","Namsai","Papum Pare","Siang","Tawang","Tirap","Upper Siang","Upper Subansiri","West Kameng","West Siang"],"Assam":["Baksa","Barpeta","Biswanath","Bongaigaon","Cachar","Charaideo","Chirang","Darrang","Dhemaji","Dhubri","Dibrugarh","Dima Hasao","Goalpara","Golaghat","Hailakandi","Hojai","Jorhat","Kamrup","Kamrup Metropolitan","Karbi Anglong","Karimganj","Kokrajhar","Lakhimpur","Majuli","Morigaon","Nagaon","Nalbari","Sivasagar","Sonitpur","South Salmara-Mankachar","Tinsukia","Udalguri","West Karbi Anglong"],"Bihar":["Araria","Arwal","Aurangabad","Banka","Begusarai","Bhagalpur","Bhojpur","Buxar","Darbhanga","East Champaran (Motihari)","Gaya","Gopalganj","Jamui","Jehanabad","Kaimur (Bhabua)","Katihar","Khagaria","Kishanganj","Lakhisarai","Madhepura","Madhubani","Munger (Monghyr)","Muzaffarpur","Nalanda","Nawada","Patna","Purnia (Purnea)","Rohtas","Saharsa","Samastipur","Saran","Sheikhpura","Sheohar","Sitamarhi","Siwan","Supaul","Vaishali","West Champaran"],"Chandigarh":["Chandigarh"],"Chhattisgarh":["Balod","Baloda Bazar","Balrampur","Bastar","Bemetara","Bijapur","Bilaspur","Dantewada (South Bastar)","Dhamtari","Durg","Gariyaband","Janjgir-Champa","Jashpur","Kabirdham (Kawardha)","Kanker (North Bastar)","Kondagaon","Korba","Korea (Koriya)","Mahasamund","Mungeli","Narayanpur","Raigarh","Raipur","Rajnandgaon","Sukma","Surajpur","Surguja"],"Dadra and Nagar Haveli and Daman and Diu":["Dadra and Nagar Haveli","Daman","Diu"],"Delhi":["Central Delhi","East Delhi","New Delhi","North Delhi","North East  Delhi","North West  Delhi","Shahdara","South Delhi","South East Delhi","South West  Delhi","West Delhi"],"Goa":["North Goa","South Goa"],"Gujarat":["Ahmedabad","Amreli","Anand","Aravalli","Banaskantha (Palanpur)","Bharuch","Bhavnagar","Botad","Chhota Udepur","Dahod","Dangs (Ahwa)","Devbhoomi Dwarka","Gandhinagar","Gir Somnath","Jamnagar","Junagadh","Kachchh","Kheda (Nadiad)","Mahisagar","Mehsana","Morbi","Narmada (Rajpipla)","Navsari","Panchmahal (Godhra)","Patan","Porbandar","Rajkot","Sabarkantha (Himmatnagar)","Surat","Surendranagar","Tapi (Vyara)","Vadodara","Valsad"],"Haryana":["Ambala","Bhiwani","Charkhi Dadri","Faridabad","Fatehabad","Gurgaon","Hisar","Jhajjar","Jind","Kaithal","Karnal","Kurukshetra","Mahendragarh","Mewat","Palwal","Panchkula","Panipat","Rewari","Rohtak","Sirsa","Sonipat","Yamunanagar"],"Himachal Pradesh":["Bilaspur","Chamba","Hamirpur","Kangra","Kinnaur","Kullu","Lahaul &amp; Spiti","Mandi","Shimla","Sirmaur (Sirmour)","Solan","Una"],"Jammu and Kashmir":["Anantnag","Bandipore","Baramulla","Budgam","Doda","Ganderbal","Jammu","Kargil","Kathua","Kishtwar","Kulgam","Kupwara","Leh","Poonch","Pulwama","Rajouri","Ramban","Reasi","Samba","Shopian","Srinagar","Udhampur"],"Jharkhand":["Bokaro","Chatra","Deoghar","Dhanbad","Dumka","East Singhbhum","Garhwa","Giridih","Godda","Gumla","Hazaribag","Jamtara","Khunti","Koderma","Latehar","Lohardaga","Pakur","Palamu","Ramgarh","Ranchi","Sahibganj","Seraikela-Kharsawan","Simdega","West Singhbhum"],"Karnataka":["Bagalkot","Ballari (Bellary)","Belagavi (Belgaum)","Bengaluru (Bangalore) Rural","Bengaluru (Bangalore) Urban","Bidar","Chamarajanagar","Chikballapur","Chikkamagaluru (Chikmagalur)","Chitradurga","Dakshina Kannada","Davangere","Dharwad","Gadag","Hassan","Haveri","Kalaburagi (Gulbarga)","Kodagu","Kolar","Koppal","Mandya","Mysuru (Mysore)","Raichur","Ramanagara","Shivamogga (Shimoga)","Tumakuru (Tumkur)","Udupi","Uttara Kannada (Karwar)","Vijayapura (Bijapur)","Yadgir"],"Kerala":["Alappuzha","Ernakulam","Idukki","Kannur","Kasaragod","Kollam","Kottayam","Kozhikode","Malappuram","Palakkad","Pathanamthitta","Thiruvananthapuram","Thrissur","Wayanad"],"Ladakh":["Kargil","Leh"],"Lakshadweep":["Agatti","Amini","Androth","Bithra","Chethlath","Kadmath","Kalpeni","Kavaratti","Kilthan","Minicoy"],"Madhya Pradesh":["Agar Malwa","Alirajpur","Anuppur","Ashoknagar","Balaghat","Barwani","Betul","Bhind","Bhopal","Burhanpur","Chhatarpur","Chhindwara","Damoh","Datia","Dewas","Dhar","Dindori","Guna","Gwalior","Harda","Hoshangabad","Indore","Jabalpur","Jhabua","Katni","Khandwa","Khargone","Mandla","Mandsaur","Morena","Narsinghpur","Neemuch","Panna","Raisen","Rajgarh","Ratlam","Rewa","Sagar","Satna","Sehore","Seoni","Shahdol","Shajapur","Sheopur","Shivpuri","Sidhi","Singrauli","Tikamgarh","Ujjain","Umaria","Vidisha"],"Maharashtra":["Ahmednagar","Akola","Amravati","Aurangabad","Beed","Bhandara","Buldhana","Chandrapur","Dhule","Gadchiroli","Gondia","Hingoli","Jalgaon","Jalna","Kolhapur","Latur","Mumbai City","Mumbai Suburban","Nagpur","Nanded","Nandurbar","Nashik","Osmanabad","Palghar","Parbhani","Pune","Raigad","Ratnagiri","Sangli","Satara","Sindhudurg","Solapur","Thane","Wardha","Washim","Yavatmal"],"Manipur":["Bishnupur","Chandel","Churachandpur","Imphal East","Imphal West","Jiribam","Kakching","Kamjong","Kangpokpi","Noney","Pherzawl","Senapati","Tamenglong","Tengnoupal","Thoubal","Ukhrul"],"Meghalaya":["East Garo Hills","East Jaintia Hills","East Khasi Hills","North Garo Hills","Ri Bhoi","South Garo Hills","South West Garo Hills","South West Khasi Hills","West Garo Hills","West Jaintia Hills","West Khasi Hills"],"Mizoram":["Aizawl","Champhai","Kolasib","Lawngtlai","Lunglei","Mamit","Saiha","Serchhip"],"Nagaland":["Dimapur","Kiphire","Kohima","Longleng","Mokokchung","Mon","Peren","Phek","Tuensang","Wokha","Zunheboto"],"Odisha":["Angul","Balangir","Balasore","Bargarh","Bhadrak","Boudh","Cuttack","Deogarh","Dhenkanal","Gajapati","Ganjam","Jagatsinghapur","Jajpur","Jharsuguda","Kalahandi","Kandhamal","Kendrapara","Kendujhar (Keonjhar)","Khordha","Koraput","Malkangiri","Mayurbhanj","Nabarangpur","Nayagarh","Nuapada","Puri","Rayagada","Sambalpur","Sonepur","Sundargarh"],"Puducherry":["Karaikal","Mahe","Pondicherry","Yanam"],"Punjab":["Amritsar","Barnala","Bathinda","Faridkot","Fatehgarh Sahib","Fazilka","Ferozepur","Gurdaspur","Hoshiarpur","Jalandhar","Kapurthala","Ludhiana","Mansa","Moga","Muktsar","Nawanshahr (Shahid Bhagat Singh Nagar)","Pathankot","Patiala","Rupnagar","Sahibzada Ajit Singh Nagar (Mohali)","Sangrur","Tarn Taran"],"Rajasthan":["Ajmer","Alwar","Banswara","Baran","Barmer","Bharatpur","Bhilwara","Bikaner","Bundi","Chittorgarh","Churu","Dausa","Dholpur","Dungarpur","Hanumangarh","Jaipur","Jaisalmer","Jalore","Jhalawar","Jhunjhunu","Jodhpur","Karauli","Kota","Nagaur","Pali","Pratapgarh","Rajsamand","Sawai Madhopur","Sikar","Sirohi","Sri Ganganagar","Tonk","Udaipur"],"Sikkim":["East Sikkim","North Sikkim","South Sikkim","West Sikkim"],"Tamil Nadu":["Ariyalur","Chennai","Coimbatore","Cuddalore","Dharmapuri","Dindigul","Erode","Kanchipuram","Kanyakumari","Karur","Krishnagiri","Madurai","Nagapattinam","Namakkal","Nilgiris","Perambalur","Pudukkottai","Ramanathapuram","Salem","Sivaganga","Thanjavur","Theni","Thoothukudi (Tuticorin)","Tiruchirappalli","Tirunelveli","Tiruppur","Tiruvallur","Tiruvannamalai","Tiruvarur","Vellore","Viluppuram","Virudhunagar"],"Telangana":["Adilabad","Bhadradri Kothagudem","Hyderabad","Jagtial","Jangaon","Jayashankar Bhoopalpally","Jogulamba Gadwal","Kamareddy","Karimnagar","Khammam","Komaram Bheem Asifabad","Mahabubabad","Mahabubnagar","Mancherial","Medak","Medchal","Nagarkurnool","Nalgonda","Nirmal","Nizamabad","Peddapalli","Rajanna Sircilla","Rangareddy","Sangareddy","Siddipet","Suryapet","Vikarabad","Wanaparthy","Warangal (Rural)","Warangal (Urban)","Yadadri Bhuvanagiri"],"Tripura":["Dhalai","Gomati","Khowai","North Tripura","Sepahijala","South Tripura","Unakoti","West Tripura"],"Uttar Pradesh":["Agra","Aligarh","Allahabad","Ambedkar Nagar","Amethi (Chatrapati Sahuji Mahraj Nagar)","Amroha (J.P. Nagar)","Auraiya","Azamgarh","Baghpat","Bahraich","Ballia","Balrampur","Banda","Barabanki","Bareilly","Basti","Bhadohi","Bijnor","Budaun","Bulandshahr","Chandauli","Chitrakoot","Deoria","Etah","Etawah","Faizabad","Farrukhabad","Fatehpur","Firozabad","Gautam Buddha Nagar","Ghaziabad","Ghazipur","Gonda","Gorakhpur","Hamirpur","Hapur (Panchsheel Nagar)","Hardoi","Hathras","Jalaun","Jaunpur","Jhansi","Kannauj","Kanpur Dehat","Kanpur Nagar","Kanshiram Nagar (Kasganj)","Kaushambi","Kushinagar (Padrauna)","Lakhimpur - Kheri","Lalitpur","Lucknow","Maharajganj","Mahoba","Mainpuri","Mathura","Mau","Meerut","Mirzapur","Moradabad","Muzaffarnagar","Pilibhit","Pratapgarh","RaeBareli","Rampur","Saharanpur","Sambhal (Bhim Nagar)","Sant Kabir Nagar","Shahjahanpur","Shamali (Prabuddh Nagar)","Shravasti","Siddharth Nagar","Sitapur","Sonbhadra","Sultanpur","Unnao","Varanasi"],"Uttarakhand":["Almora","Bageshwar","Chamoli","Champawat","Dehradun","Haridwar","Nainital","Pauri Garhwal","Pithoragarh","Rudraprayag","Tehri Garhwal","Udham Singh Nagar","Uttarkashi"],"West Bengal":["Alipurduar","Bankura","Birbhum","Burdwan (Bardhaman)","Cooch Behar","Dakshin Dinajpur (South Dinajpur)","Darjeeling","Hooghly","Howrah","Jalpaiguri","Kalimpong","Kolkata","Malda","Murshidabad","Nadia","North 24 Parganas","Paschim Medinipur (West Medinipur)","Purba Medinipur (East Medinipur)","Purulia","South 24 Parganas","Uttar Dinajpur (North Dinajpur)"]};
 
 function canonicalState(v){
   const t = String(v || "").trim().toLowerCase();
@@ -6799,47 +6709,8 @@ function initCheckoutAutocomplete(){
 }
 initCheckoutAutocomplete();
 
-// Last check before the order text is built. The cart lives in
-// localStorage, so a hand-edited line (e.g. offerCode changed to "B1G1")
-// must not turn into a discount. Re-read price, marketPrice, codAvailable
-// and offerCode of every line from the live catalog; if anything differed
-// (or a product is gone), fix the cart, send the customer back to review it,
-// and report false so no order is sent from the stale numbers.
-function freshenCartForCheckout(){
-  const products = allProducts();
-  // Catalog not loaded yet (slow network, no cache): nothing to check
-  // against. Do NOT treat every line as "discontinued" - just ask to retry.
-  if(products.length === 0){
-    showToast("Prices are still loading - please try again in a moment.");
-    return false;
-  }
-  const byId = new Map(products.map(p => [p.id, p]));
-  let changed = false;
-  let removed = false;
-  cart = cart.filter(item => {
-    const p = byId.get(item.watchId);
-    if(!p){ changed = true; removed = true; return false; }
-    const code = offerCodeOf(p);
-    if(item.price !== p.price || item.marketPrice !== p.marketPrice || item.codAvailable !== p.codAvailable || offerCodeOf(item) !== code){
-      item.price = p.price;
-      item.marketPrice = p.marketPrice;
-      item.codAvailable = p.codAvailable;
-      item.offerCode = code;
-      item.specOffer = !!code;
-      changed = true;
-    }
-    return true;
-  });
-  if(!changed) return true;
-  updateCartCount();
-  showToast(removed ? "An item in your cart is no longer available. Please review your cart." : "Prices or offers in your cart were updated. Please review before ordering.");
-  backToCart();
-  return false;
-}
-
 function submitOrder(e){
   e.preventDefault();
-  if(!freshenCartForCheckout()) return;
   const name = document.getElementById("f_name").value.trim();
   const insta = document.getElementById("f_insta").value.trim();
   const address = document.getElementById("f_address").value.trim();
